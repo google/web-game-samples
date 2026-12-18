@@ -1,12 +1,177 @@
 import { GameObject, ShapeKind } from "./GameObject";
-export interface SceneData { version: 1; name: string; objects: Array<{id:string;name:string;x:number;y:number;scaleX:number;scaleY:number;rotation:number;color:string;width:number;height:number;radius:number;visible:boolean;shape:ShapeKind;parentId:string|null;layer:number;staticBody:boolean;mass:number;restitution:number}>; }
+
+export interface SceneObjectData {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  rotation: number;
+  color: string;
+  width: number;
+  height: number;
+  radius: number;
+  visible: boolean;
+  shape: ShapeKind;
+  parentId: string | null;
+  layer: number;
+  staticBody: boolean;
+  mass: number;
+  restitution: number;
+  opacity?: number;
+  velocityX?: number;
+  velocityY?: number;
+  accelerationX?: number;
+  accelerationY?: number;
+}
+
+export interface SceneData {
+  version: 1;
+  name: string;
+  objects: SceneObjectData[];
+}
+
+const finite = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
 export class Scene {
- readonly objects: GameObject[]=[];
- constructor(public name="Main Scene") {}
- add(object:GameObject):GameObject { if(this.find(object.id)) throw new Error("Object already belongs to this scene."); this.objects.push(object); return object; }
- remove(id:string):void { const index=this.objects.findIndex(o=>o.id===id); if(index>=0){this.objects.splice(index,1);for(const o of this.objects)if(o.parentId===id)o.parentId=null;} }
- find(id:string):GameObject|undefined{return this.objects.find(o=>o.id===id);}
- setParent(childId:string,parentId:string|null):void { const child=this.find(childId); if(!child)throw new Error("Child not found."); if(parentId===childId)throw new Error("An object cannot parent itself."); if(parentId && !this.find(parentId))throw new Error("Parent not found."); let p=parentId; while(p){if(p===childId)throw new Error("Parenting would create a cycle.");p=this.find(p)?.parentId??null;} child.parentId=parentId; }
- serialize():string { const data:SceneData={version:1,name:this.name,objects:this.objects.map(o=>({id:o.id,name:o.name,x:o.position.x,y:o.position.y,scaleX:o.scale.x,scaleY:o.scale.y,rotation:o.rotation,color:o.color,width:o.width,height:o.height,radius:o.radius,visible:o.visible,shape:o.shape,parentId:o.parentId,layer:o.layer,staticBody:o.staticBody,mass:o.mass,restitution:o.restitution}))}; return JSON.stringify(data,null,2); }
- static deserialize(source:string):Scene { const data=JSON.parse(source) as SceneData; if(data.version!==1||!Array.isArray(data.objects))throw new Error("Unsupported or invalid Nova scene file."); const scene=new Scene(data.name||"Imported Scene"); for(const item of data.objects){const o=new GameObject(item.name||"GameObject");Object.defineProperty(o,"id",{value:item.id,enumerable:true});o.position.set(item.x,item.y);o.scale.set(item.scaleX,item.scaleY);o.rotation=item.rotation;o.color=item.color;o.width=item.width;o.height=item.height;o.radius=item.radius;o.visible=item.visible;o.shape=item.shape;o.parentId=item.parentId;o.layer=item.layer??0;o.staticBody=item.staticBody??true;o.mass=item.mass??1;o.restitution=item.restitution??0;scene.add(o);} for(const o of scene.objects)if(o.parentId)scene.setParent(o.id,o.parentId);return scene; }
+  readonly objects: GameObject[] = [];
+
+  constructor(public name = "Main Scene") {}
+
+  add(object: GameObject): GameObject {
+    if (this.find(object.id)) throw new Error("Object already belongs to this scene.");
+    this.objects.push(object);
+    return object;
+  }
+
+  remove(id: string): void {
+    const index = this.objects.findIndex(object => object.id === id);
+    if (index < 0) return;
+    this.objects.splice(index, 1);
+    for (const object of this.objects) {
+      if (object.parentId === id) object.parentId = null;
+    }
+  }
+
+  find(id: string): GameObject | undefined {
+    return this.objects.find(object => object.id === id);
+  }
+
+  setParent(childId: string, parentId: string | null): void {
+    const child = this.find(childId);
+    if (!child) throw new Error("Child not found.");
+    if (parentId === childId) throw new Error("An object cannot parent itself.");
+    if (parentId && !this.find(parentId)) throw new Error("Parent not found.");
+
+    let parent = parentId;
+    const visited = new Set<string>();
+    while (parent) {
+      if (parent === childId) throw new Error("Parenting would create a cycle.");
+      if (visited.has(parent)) throw new Error("Existing hierarchy contains a cycle.");
+      visited.add(parent);
+      parent = this.find(parent)?.parentId ?? null;
+    }
+    child.parentId = parentId;
+  }
+
+  serialize(): string {
+    const data: SceneData = {
+      version: 1,
+      name: this.name,
+      objects: this.objects.map(object => ({
+        id: object.id,
+        name: object.name,
+        x: object.position.x,
+        y: object.position.y,
+        scaleX: object.scale.x,
+        scaleY: object.scale.y,
+        rotation: object.rotation,
+        color: object.color,
+        width: object.width,
+        height: object.height,
+        radius: object.radius,
+        visible: object.visible,
+        shape: object.shape,
+        parentId: object.parentId,
+        layer: object.layer,
+        staticBody: object.staticBody,
+        mass: object.mass,
+        restitution: object.restitution,
+        opacity: object.opacity,
+        velocityX: object.velocity.x,
+        velocityY: object.velocity.y,
+        accelerationX: object.acceleration.x,
+        accelerationY: object.acceleration.y,
+      })),
+    };
+    return JSON.stringify(data, null, 2);
+  }
+
+  static deserialize(source: string): Scene {
+    const parsed: unknown = JSON.parse(source);
+    if (!parsed || typeof parsed !== "object") {
+      throw new Error("Invalid Nova scene file.");
+    }
+    const data = parsed as Partial<SceneData>;
+    if (data.version !== 1 || !Array.isArray(data.objects) || data.objects.length > 10000) {
+      throw new Error("Unsupported or invalid Nova scene file.");
+    }
+
+    const scene = new Scene(typeof data.name === "string" ? data.name : "Imported Scene");
+    const ids = new Set<string>();
+    for (const raw of data.objects as unknown[]) {
+      if (!raw || typeof raw !== "object") throw new Error("Invalid scene object.");
+      const item = raw as Partial<SceneObjectData>;
+      const requiredNumbers: unknown[] = [
+        item.x, item.y, item.scaleX, item.scaleY, item.rotation,
+        item.width, item.height, item.radius, item.layer, item.mass, item.restitution,
+      ];
+      if (
+        typeof item.id !== "string" || !item.id || ids.has(item.id) ||
+        typeof item.name !== "string" ||
+        typeof item.color !== "string" ||
+        typeof item.visible !== "boolean" ||
+        (item.shape !== "rect" && item.shape !== "circle") ||
+        !(item.parentId === null || typeof item.parentId === "string") ||
+        typeof item.staticBody !== "boolean" ||
+        !requiredNumbers.every(finite) ||
+        (item.opacity !== undefined && !finite(item.opacity)) ||
+        [item.velocityX, item.velocityY, item.accelerationX, item.accelerationY]
+          .some(value => value !== undefined && !finite(value)) ||
+        item.mass <= 0 || item.width <= 0 || item.height <= 0 || item.radius <= 0 ||
+        item.restitution < 0 || item.restitution > 1
+      ) {
+        throw new Error("Scene contains an invalid object or non-finite transform.");
+      }
+
+      ids.add(item.id);
+      const object = new GameObject(item.name);
+      Object.defineProperty(object, "id", { value: item.id, enumerable: true });
+      object.position.set(item.x, item.y);
+      object.scale.set(item.scaleX, item.scaleY);
+      object.rotation = item.rotation;
+      object.color = item.color;
+      object.width = item.width;
+      object.height = item.height;
+      object.radius = item.radius;
+      object.visible = item.visible;
+      object.shape = item.shape;
+      object.parentId = item.parentId;
+      object.layer = item.layer;
+      object.staticBody = item.staticBody;
+      object.mass = item.mass;
+      object.restitution = item.restitution;
+      object.opacity = item.opacity ?? 1;
+      object.velocity.set(item.velocityX ?? 0, item.velocityY ?? 0);
+      object.acceleration.set(item.accelerationX ?? 0, item.accelerationY ?? 0);
+      scene.add(object);
+    }
+
+    for (const object of scene.objects) {
+      if (object.parentId) scene.setParent(object.id, object.parentId);
+    }
+    return scene;
+  }
 }
