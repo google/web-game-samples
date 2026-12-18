@@ -17,7 +17,7 @@ export interface AssetRecord {
   file: File;
 }
 
-const MAX_ASSET_BYTES = 50 * 1024 * 1024;
+const MAX_ASSET_BYTES = 29 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif"]);
 const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav", "audio/webm", "audio/aac"]);
 
@@ -52,7 +52,7 @@ export class AssetManager {
   importFile(file: File, id: string = crypto.randomUUID()): AssetRecord {
     if (this.records.has(id)) throw new Error("An asset with this ID already exists.");
     if (!file || file.size <= 0) throw new Error("The selected asset is empty.");
-    if (file.size > MAX_ASSET_BYTES) throw new Error("Assets must be 50 MiB or smaller.");
+    if (file.size > MAX_ASSET_BYTES) throw new Error("Assets must be smaller than 30 MiB for Playables compatibility.");
 
     let kind: AssetKind;
     if (IMAGE_TYPES.has(file.type)) kind = "image";
@@ -109,7 +109,7 @@ export class AssetManager {
         !item || typeof item !== "object" ||
         typeof item.id !== "string" || !item.id || ids.has(item.id) ||
         typeof item.name !== "string" || typeof item.mimeType !== "string" ||
-        typeof item.dataBase64 !== "string" || item.dataBase64.length > 70 * 1024 * 1024
+        typeof item.dataBase64 !== "string" || item.dataBase64.length > 40 * 1024 * 1024
       ) {
         throw new Error("Project contains an invalid asset entry.");
       }
