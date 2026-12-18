@@ -12,6 +12,7 @@ The editor loads the official SDK before the application entry point in `index.h
 - Audio is initialized from `isAudioEnabled()` and updated through `onAudioEnabledChange()`.
 - Browser local-storage fallback is used only when the SDK is not running in the Playables environment.
 - Imported individual assets and the standalone HTML preview are guarded against the Playables 30 MiB per-file limit.
+- CI runs `npm run check:bundle` to estimate initial JS/CSS, enforce the 30 MiB individual-file ceiling, and enforce the 250 MiB total bundle ceiling. The 15 MiB initial bundle target is reported as a recommendation.
 
 ## Required external verification
 
@@ -22,7 +23,7 @@ Before submitting a playable build:
 1. Build with `npm run build` and inspect the generated bundle sizes.
 2. Serve the production build over HTTPS or use the supported Playables test environment.
 3. Run the official YouTube Playables SDK Test Suite and resolve every reported failure.
-4. Verify first-frame/readiness timing, save/load compatibility, pause/resume, mute changes, input behavior, mobile WebView behavior, load time, initial bundle size, and total bundle size.
+4. Verify first-frame/readiness timing, save/load compatibility, pause/resume, mute changes, input behavior, mobile WebView behavior, the under-five-second load target, initial bundle size (under 30 MiB; 15 MiB recommended), and total bundle size (under 250 MiB).
 5. Test the final packaged game, not only the editor preview.
 
 The engine repository's CI does not certify a game on YouTube. The official SDK test suite and platform certification remain required for each actual game built with Nova Engine.
