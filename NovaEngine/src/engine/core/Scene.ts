@@ -146,26 +146,26 @@ export class Scene {
         throw new Error("Scene contains an invalid object or non-finite transform.");
       }
 
-      ids.add(item.id);
-      const object = new GameObject(item.name);
-      Object.defineProperty(object, "id", { value: item.id, enumerable: true });
-      object.position.set(item.x, item.y);
-      object.scale.set(item.scaleX, item.scaleY);
-      object.rotation = item.rotation;
-      object.color = item.color;
-      object.width = item.width;
-      object.height = item.height;
-      object.radius = item.radius;
-      object.visible = item.visible;
-      object.shape = item.shape;
-      object.parentId = item.parentId;
-      object.layer = item.layer;
-      object.staticBody = item.staticBody;
-      object.mass = item.mass;
-      object.restitution = item.restitution;
-      object.opacity = item.opacity ?? 1;
-      object.velocity.set(item.velocityX ?? 0, item.velocityY ?? 0);
-      object.acceleration.set(item.accelerationX ?? 0, item.accelerationY ?? 0);
+      const valid = item as SceneObjectData;\n      ids.add(valid.id);
+      const object = new GameObject(valid.name);
+      Object.defineProperty(object, "id", { value: valid.id, enumerable: true });
+      object.position.set(valid.x, valid.y);
+      object.scale.set(valid.scaleX, valid.scaleY);
+      object.rotation = valid.rotation;
+      object.color = valid.color;
+      object.width = valid.width;
+      object.height = valid.height;
+      object.radius = valid.radius;
+      object.visible = valid.visible;
+      object.shape = valid.shape;
+      object.parentId = valid.parentId;
+      object.layer = valid.layer;
+      object.staticBody = valid.staticBody;
+      object.mass = valid.mass;
+      object.restitution = valid.restitution;
+      object.opacity = valid.opacity ?? 1;
+      object.velocity.set(valid.velocityX ?? 0, valid.velocityY ?? 0);
+      object.acceleration.set(valid.accelerationX ?? 0, valid.accelerationY ?? 0);
       scene.add(object);
     }
 
