@@ -42,3 +42,5 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Check Playables bundle limits
+        run: npm run check:bundle
