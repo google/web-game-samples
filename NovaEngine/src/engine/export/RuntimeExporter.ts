@@ -56,7 +56,7 @@ const loading=document.getElementById("loading"), objects=DATA.scene.objects.map
 const byId=new Map(objects.map(o=>[o.id,o])), images=new Map(), audios=new Map(), keys=new Set();
 const touch={left:false,right:false,jump:false}, sdk=window.ytgame, playable=!!(sdk&&sdk.IN_PLAYABLES_ENV);\nlet audioEnabled=sdk?sdk.system.isAudioEnabled():true;
 const player=byId.get(DATA.config.playerId)||null, fixed=1/60;\nconst tracks=objects.flatMap(target=>(target.animationTracks||[]).map((track,trackIndex)=>({target,track,trackIndex,elapsed:0,forward:true})));
-let paused=false,ready=false,frame=0,last=0,accumulator=0,cloudLoadCompleted=!playable,mouseAxis=0,mouseJump=false;
+let paused=false,sdkPaused=false,ready=false,frame=0,last=0,accumulator=0,cloudLoadCompleted=!playable,mouseAxis=0,mouseJump=false;
 for(const asset of DATA.assets){const url="data:"+asset.mimeType+";base64,"+asset.dataBase64;
  if(asset.mimeType.startsWith("image/")){const img=new Image();img.src=url;images.set(asset.id,img);}
  else if(asset.mimeType.startsWith("audio/")){const audio=new Audio(url);audio.preload="auto";audios.set(asset.id,audio);}}
@@ -102,21 +102,21 @@ function save(){const data=JSON.stringify({version:1,objects:objects.map(o=>({id
  if(playable){if(!cloudLoadCompleted)return Promise.reject(Error("Cloud save is unavailable because loadData() did not complete."));return sdk.game.saveData(data);}try{localStorage.setItem("nova-runtime-save",data);return Promise.resolve();}catch(e){return Promise.reject(e);}}
 function restore(data){if(!data)return;try{const state=JSON.parse(data);if(state.version!==1||!Array.isArray(state.objects))return;for(const s of state.objects){const o=byId.get(s.id);if(!o)continue;for(const k of ["x","y","vx","vy"])if(Number.isFinite(s[k]))o[k]=s[k];}if(Array.isArray(state.animations))for(const saved of state.animations){const active=tracks.find(item=>item.target.id===saved.objectId&&item.trackIndex===saved.trackIndex);if(active){if(Number.isFinite(saved.elapsed))active.elapsed=Math.max(0,saved.elapsed);if(typeof saved.forward==="boolean")active.forward=saved.forward;}}}catch(e){console.warn("Ignoring invalid saved state",e);}}
 function stopAudio(){for(const a of audios.values()){a.pause();a.currentTime=0;}}
-function pause(){if(paused)return;paused=true;cancelAnimationFrame(frame);keys.clear();touch.left=touch.right=touch.jump=false;stopAudio();void save().catch(e=>console.warn("Pause save failed",e));}
-function start(){if(!paused&&frame)return;paused=false;last=performance.now();accumulator=0;frame=requestAnimationFrame(loop);}
+function pause(){if(paused)return;paused=true;cancelAnimationFrame(frame);frame=0;keys.clear();touch.left=touch.right=touch.jump=false;mouseAxis=0;mouseJump=false;stopAudio();void save().catch(e=>console.warn("Pause save failed",e));}
+function start(){if(sdkPaused||(!paused&&frame))return;paused=false;last=performance.now();accumulator=0;frame=requestAnimationFrame(loop);}
 function loop(now){if(paused)return;const dt=Math.min((now-last)/1000,.1);last=now;accumulator+=dt;while(accumulator>=fixed){simulate(fixed);animate(fixed);accumulator-=fixed;}render();
  if(!ready){ready=true;if(sdk){sdk.game.firstFrameReady();sdk.game.gameReady();}loading.remove();}frame=requestAnimationFrame(loop);}
 function setAudio(enabled){audioEnabled=enabled;if(!enabled)stopAudio();}
 window.addEventListener("keydown",e=>{if(!paused)keys.add(e.code);});window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
-for(const [id,key] of [["left","left"],["right","right"],["jump","jump"]]){const button=document.getElementById(id);button.addEventListener("pointerdown",e=>{e.preventDefault();touch[key]=true;button.setPointerCapture(e.pointerId);});
+for(const [id,key] of [["left","left"],["right","right"],["jump","jump"]]){const button=document.getElementById(id);button.addEventListener("pointerdown",e=>{e.preventDefault();if(paused)return;touch[key]=true;button.setPointerCapture(e.pointerId);});
  button.addEventListener("pointerup",()=>touch[key]=false);button.addEventListener("pointercancel",()=>touch[key]=false);button.addEventListener("lostpointercapture",()=>touch[key]=false);}
-canvas.addEventListener("pointermove",event=>{if(event.pointerType==="mouse"){const rect=canvas.getBoundingClientRect();mouseAxis=clamp((event.clientX-rect.left-rect.width/2)/(rect.width/2),-1,1);}});\ncanvas.addEventListener("pointerdown",async event=>{canvas.focus();if(event.pointerType==="mouse")mouseJump=true;if(audioEnabled){const audio=audios.values().next().value;if(audio){try{audio.currentTime=0;await audio.play();}catch(e){console.warn("Audio playback unavailable",e);}}}});\ncanvas.addEventListener("pointerleave",()=>mouseAxis=0);window.addEventListener("resize",resize);resize();
+canvas.addEventListener("pointermove",event=>{if(event.pointerType==="mouse"){const rect=canvas.getBoundingClientRect();mouseAxis=clamp((event.clientX-rect.left-rect.width/2)/(rect.width/2),-1,1);}});\ncanvas.addEventListener("pointerdown",async event=>{if(paused)return;canvas.focus();if(event.pointerType==="mouse")mouseJump=true;if(audioEnabled){const audio=audios.values().next().value;if(audio){try{audio.currentTime=0;await audio.play();}catch(e){console.warn("Audio playback unavailable",e);}}}});\ncanvas.addEventListener("pointerleave",()=>mouseAxis=0);window.addEventListener("resize",resize);resize();
 async function initialize(){let data=null;if(playable){try{data=await sdk.game.loadData();cloudLoadCompleted=true;}catch(e){cloudLoadCompleted=false;console.warn("Cloud load failed; starting new game. Cloud saving is disabled for this session.",e);}}
  else{try{data=localStorage.getItem("nova-runtime-save");}catch(e){console.warn("Local save unavailable",e);}}restore(data);
  await Promise.all([...images.values()].map(image=>image.decode().catch(error=>console.warn("Image asset could not be decoded",error))));
- document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();else if(!playable&&paused)start();});\n if(sdk){sdk.system.onPause(pause);sdk.system.onResume(()=>{if(paused){setAudio(sdk.system.isAudioEnabled());start();}});sdk.system.onAudioEnabledChange(setAudio);setAudio(sdk.system.isAudioEnabled());}
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();else if(!playable&&paused)start();});\n if(sdk){sdk.system.onAudioEnabledChange(setAudio);setAudio(sdk.system.isAudioEnabled());}
  paused=true;start();}
-initialize().catch(e=>{console.error(e);loading.textContent="Unable to start game. Please reload.";});
+if(sdk){sdk.system.onPause(()=>{sdkPaused=true;pause();});sdk.system.onResume(()=>{sdkPaused=false;setAudio(sdk.system.isAudioEnabled());if(paused)start();});}\ninitialize().catch(e=>{console.error(e);loading.textContent="Unable to start game. Please reload.";});
 })();
 </script></body></html>`;
   }
