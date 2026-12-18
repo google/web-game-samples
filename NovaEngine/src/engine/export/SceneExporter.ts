@@ -7,7 +7,24 @@ export class SceneExporter {
 
   static downloadHtmlPreview(scene: Scene, filename = "nova-game.html"): void {
     // Escape HTML-significant characters before embedding JSON in an inline script.
-    const json = JSON.stringify(JSON.parse(scene.serialize()))
+    const exportData = JSON.parse(scene.serialize()) as { objects: Array<Record<string, unknown>> };
+    exportData.objects = exportData.objects.map((data, index) => {
+      const image = scene.objects[index]?.image;
+      if (!image) return data;
+      try {
+        const bitmap = document.createElement("canvas");
+        bitmap.width = image.naturalWidth;
+        bitmap.height = image.naturalHeight;
+        const bitmapContext = bitmap.getContext("2d");
+        if (!bitmapContext) return data;
+        bitmapContext.drawImage(image, 0, 0);
+        return { ...data, imageData: bitmap.toDataURL("image/png") };
+      } catch (error) {
+        console.warn("[Nova] Skipping an image that cannot be embedded in the export.", error);
+        return data;
+      }
+    });
+    const json = JSON.stringify(exportData)
       .replace(/</g, "\\u003c")
       .replace(/>/g, "\\u003e")
       .replace(/&/g, "\\u0026")
