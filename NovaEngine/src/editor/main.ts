@@ -145,8 +145,10 @@ function renderEditor(): void {
   <div class="section-label">ANIMATION / TWEEN</div>
   <label>PROPERTY<select id="tween-property"><option value="x">Position X</option><option value="y">Position Y</option><option value="rotation">Rotation</option><option value="scaleX">Scale X</option><option value="scaleY">Scale Y</option><option value="opacity">Opacity</option></select></label>
   <div class="field-grid"><label>TARGET<input id="tween-target" type="number" step=".1"></label><label>DURATION (S)<input id="tween-duration" type="number" min=".01" step=".1" value="1"></label></div>
-  <button id="play-tween" type="button" class="secondary">Play Tween</button>
-  <button id="cancel-tween" type="button" class="secondary">Cancel Tweens</button>
+  <label>EASING<select id="tween-easing"><option value="easeInOut">Ease In / Out</option><option value="linear">Linear</option></select></label>
+  <label><input id="tween-loop" type="checkbox"> LOOP</label><label><input id="tween-pingpong" type="checkbox"> PING PONG</label>
+  <button id="play-tween" type="button" class="secondary">Add Runtime Tween</button>
+  <button id="cancel-tween" type="button" class="secondary">Clear Runtime Tweens</button>
   <div class="section-label">OBJECT</div><button id="delete-object" class="danger" type="button">Delete object</button>`;
 
   const set = (id: string, value: string): void => {
@@ -202,10 +204,18 @@ function renderEditor(): void {
     const property = inspector.querySelector<HTMLSelectElement>("#tween-property")!.value as AnimatableProperty;
     const target = Number(inspector.querySelector<HTMLInputElement>("#tween-target")!.value);
     const duration = Number(inspector.querySelector<HTMLInputElement>("#tween-duration")!.value);
-    try { game.animations.tween(object, property, target, duration, { ease: AnimationSystem.easeInOut }); }
-    catch (error) { alert(error instanceof Error ? error.message : String(error)); }
+    const current: Record<AnimatableProperty, number> = {
+      x: object.position.x, y: object.position.y, rotation: object.rotation,
+      scaleX: object.scale.x, scaleY: object.scale.y, opacity: object.opacity,
+    };
+    const easing = inspector.querySelector<HTMLSelectElement>("#tween-easing")!.value as "linear" | "easeInOut";
+    const loop = inspector.querySelector<HTMLInputElement>("#tween-loop")!.checked;
+    const pingPong = inspector.querySelector<HTMLInputElement>("#tween-pingpong")!.checked;
+    try {
+      game.animations.addTrack(object, { property, from: current[property], to: target, duration, easing, loop: loop || pingPong, pingPong });
+    } catch (error) { alert(error instanceof Error ? error.message : String(error)); }
   });
-  inspector.querySelector("#cancel-tween")?.addEventListener("click", () => game.animations.cancel(object));
+  inspector.querySelector("#cancel-tween")?.addEventListener("click", () => { game.animations.cancel(object); object.animationTracks = []; });
   inspector.querySelector("#delete-object")?.addEventListener("click", () => {
     game.animations.cancel(object); scene.remove(object.id); selectedId = scene.objects[0]?.id ?? null; renderEditor();
   });
