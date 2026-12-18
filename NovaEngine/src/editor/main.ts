@@ -1,139 +1,26 @@
-import { NovaGame } from "../engine/NovaGame";
-import { GameObject } from "../engine/core/GameObject";
-import { Scene } from "../engine/core/Scene";
-import "./style.css";
-
-const app = document.querySelector<HTMLDivElement>("#app");
-if (!app) throw new Error("Missing #app root.");
-
-app.innerHTML = `
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark">N</span><div><strong>Nova Engine</strong><small>2D Editor · Prototype 0.2</small></div></div>
-    <div class="top-actions"><span class="status">● Local preview</span><button id="add-rect">＋ Rectangle</button><button id="add-circle" class="secondary">＋ Circle</button></div>
-  </header>
-  <main class="workspace">
-    <aside class="panel hierarchy"><div class="panel-heading">SCENE HIERARCHY</div><div id="object-list"></div><div class="hint">Select an object to edit its properties.</div></aside>
-    <section class="center">
-      <div class="viewport-heading"><span>MAIN SCENE</span><span>Canvas 2D · 16:9</span></div>
-      <div class="canvas-wrap"><canvas id="game-canvas" aria-label="Game scene preview"></canvas></div>
-      <div class="bottom-bar"><span>Scene: Main Scene</span><span id="object-count">0 objects</span><span>Nova Runtime</span></div>
-    </section>
-    <aside class="panel inspector"><div class="panel-heading">INSPECTOR</div><div id="inspector-content" class="inspector-content"><div class="empty">Select an object in the hierarchy.</div></div></aside>
-  </main>
-  <footer>Nova Engine <span>TypeScript + Canvas 2D · Experimental</span></footer>
-`;
-
-const scene = new Scene();
-const platform = new GameObject("Blue Platform");
-platform.position.set(0, 80); platform.width = 300; platform.height = 36; platform.color = "#5277e8";
-scene.add(platform);
-const player = new GameObject("Player Orb");
-player.shape = "circle"; player.radius = 34; player.position.set(-130, -80); player.color = "#f4b860";
-scene.add(player);
-
-const canvas = document.querySelector<HTMLCanvasElement>("#game-canvas");
-const list = document.querySelector<HTMLDivElement>("#object-list");
-const inspector = document.querySelector<HTMLDivElement>("#inspector-content");
-const count = document.querySelector<HTMLSpanElement>("#object-count");
-if (!canvas || !list || !inspector || !count) throw new Error("Editor DOM is incomplete.");
-const game = new NovaGame(canvas, scene);
-game.start();
-let selectedId: string | null = player.id;
-
-function addRow(parent: HTMLElement, object: GameObject): void {
-  const button = document.createElement("button");
-  button.className = "object-row" + (object.id === selectedId ? " selected" : "");
-  button.type = "button";
-  button.textContent = (object.shape === "circle" ? "◉  " : "▰  ") + object.name;
-  button.addEventListener("click", () => { selectedId = object.id; renderEditor(); });
-  parent.append(button);
-}
-
-function renderEditor(): void {
-  list.replaceChildren();
-  scene.objects.forEach((object) => addRow(list, object));
-  count.textContent = `${scene.objects.length} object${scene.objects.length === 1 ? "" : "s"}`;
-  const object = selectedId ? scene.find(selectedId) : undefined;
-  inspector.replaceChildren();
-  if (!object) {
-    const empty = document.createElement("div");
-    empty.className = "empty";
-    empty.textContent = "Select an object in the hierarchy.";
-    inspector.append(empty);
-    return;
-  }
-
-  inspector.innerHTML = `
-    <label>NAME<input id="prop-name" maxlength="80"></label>
-    <div class="section-label">TRANSFORM</div>
-    <div class="field-grid">
-      <label>POSITION X<input id="pos-x" type="number"></label>
-      <label>POSITION Y<input id="pos-y" type="number"></label>
-      <label>ROTATION<input id="rotation" type="number"></label>
-      <label>SCALE X<input id="scale-x" type="number" step=".1"></label>
-      <label>SCALE Y<input id="scale-y" type="number" step=".1"></label>
-      <label>COLOR<input id="color" type="color"></label>
-    </div>
-    <div class="section-label">RENDER</div>
-    <label>VISIBILITY<select id="visible"><option value="true">Visible</option><option value="false">Hidden</option></select></label>
-    <button id="delete-object" class="danger" type="button">Delete object</button>
-  `;
-  const setValue = (selector: string, value: string): void => {
-    const field = inspector.querySelector<HTMLInputElement | HTMLSelectElement>(selector);
-    if (field) field.value = value;
-  };
-  setValue("#prop-name", object.name);
-  setValue("#pos-x", String(object.position.x));
-  setValue("#pos-y", String(object.position.y));
-  setValue("#rotation", String(object.rotation));
-  setValue("#scale-x", String(object.scale.x));
-  setValue("#scale-y", String(object.scale.y));
-  setValue("#color", object.color);
-  setValue("#visible", String(object.visible));
-
-  const bindNumber = (selector: string, apply: (value: number) => void): void => {
-    inspector.querySelector<HTMLInputElement>(selector)?.addEventListener("input", (event) => {
-      const value = Number((event.currentTarget as HTMLInputElement).value);
-      if (Number.isFinite(value)) apply(value);
-    });
-  };
-  inspector.querySelector<HTMLInputElement>("#prop-name")?.addEventListener("input", (event) => {
-    object.name = (event.currentTarget as HTMLInputElement).value;
-    renderList();
-  });
-  bindNumber("#pos-x", (value) => object.position.x = value);
-  bindNumber("#pos-y", (value) => object.position.y = value);
-  bindNumber("#rotation", (value) => object.rotation = value);
-  bindNumber("#scale-x", (value) => object.scale.x = value);
-  bindNumber("#scale-y", (value) => object.scale.y = value);
-  inspector.querySelector<HTMLInputElement>("#color")?.addEventListener("input", (event) => {
-    object.color = (event.currentTarget as HTMLInputElement).value;
-  });
-  inspector.querySelector<HTMLSelectElement>("#visible")?.addEventListener("change", (event) => {
-    object.visible = (event.currentTarget as HTMLSelectElement).value === "true";
-  });
-  inspector.querySelector<HTMLButtonElement>("#delete-object")?.addEventListener("click", () => {
-    scene.remove(object.id);
-    selectedId = scene.objects[0]?.id ?? null;
-    renderEditor();
-  });
-}
-
-function renderList(): void {
-  list.replaceChildren();
-  scene.objects.forEach((object) => addRow(list, object));
-}
-
-function addObject(shape: "rect" | "circle"): void {
-  const object = new GameObject(shape === "rect" ? "Rectangle" : "Circle");
-  object.shape = shape;
-  object.position.set(Math.random() * 220 - 110, Math.random() * 140 - 70);
-  object.color = shape === "rect" ? "#6c8cff" : "#62d6b0";
-  scene.add(object);
-  selectedId = object.id;
-  renderEditor();
-}
-
-document.querySelector("#add-rect")?.addEventListener("click", () => addObject("rect"));
-document.querySelector("#add-circle")?.addEventListener("click", () => addObject("circle"));
-renderEditor();
+import {NovaGame} from "../engine/NovaGame";import {GameObject} from "../engine/core/GameObject";import {Scene} from "../engine/core/Scene";import {AssetManager} from "../engine/assets/AssetManager";import {SceneExporter} from "../engine/export/SceneExporter";import {YouTubePlayablesAdapter} from "../playables/PlayablesAdapter";import "./style.css";
+const app=document.querySelector<HTMLDivElement>("#app");if(!app)throw new Error("Missing #app root.");
+app.innerHTML=`<header class="topbar"><div class="brand"><span class="brand-mark">N</span><div><strong>Nova Engine</strong><small>2D Editor · v1.0 development</small></div></div><div class="top-actions"><span class="status">● Local preview</span><button id="add-rect">＋ Rectangle</button><button id="add-circle" class="secondary">＋ Circle</button><button id="import-asset" class="secondary">Import Asset</button><button id="save-scene" class="secondary">Save</button><button id="export-scene">Export</button><input id="asset-input" type="file" accept="image/*,audio/*" multiple hidden><input id="scene-input" type="file" accept=".json,application/json" hidden></div></header><main class="workspace"><aside class="panel hierarchy"><div class="panel-heading">SCENE HIERARCHY</div><div id="object-list"></div><div class="hint">Select an object to edit. Import images to use them as sprites.</div><div class="panel-heading">ASSETS</div><div id="asset-list" class="hint">No imported assets.</div></aside><section class="center"><div class="viewport-heading"><span>MAIN SCENE</span><span>Canvas 2D · Runtime preview</span></div><div class="canvas-wrap"><canvas id="game-canvas" aria-label="Game scene preview"></canvas></div><div class="bottom-bar"><span>Scene: <span id="scene-name">Main Scene</span></span><span id="object-count">0 objects</span><span>Fixed-step runtime · 60 FPS</span></div></section><aside class="panel inspector"><div class="panel-heading">INSPECTOR</div><div id="inspector-content" class="inspector-content"><div class="empty">Select an object in the hierarchy.</div></div></aside></main><footer>Nova Engine <span>TypeScript + Canvas 2D · Development build</span></footer>`;
+let scene=new Scene();const floor=new GameObject("Ground");floor.position.set(0,115);floor.width=480;floor.height=30;floor.color="#5277e8";scene.add(floor);const player=new GameObject("Player");player.shape="circle";player.radius=28;player.position.set(-110,30);player.color="#f4b860";player.staticBody=false;player.restitution=.25;scene.add(player);
+const canvas=document.querySelector<HTMLCanvasElement>("#game-canvas")!,list=document.querySelector<HTMLDivElement>("#object-list")!,inspector=document.querySelector<HTMLDivElement>("#inspector-content")!,count=document.querySelector<HTMLSpanElement>("#object-count")!,assetList=document.querySelector<HTMLDivElement>("#asset-list")!,sceneName=document.querySelector<HTMLSpanElement>("#scene-name")!;
+const game=new NovaGame(canvas,scene),assets=new AssetManager(),playables=new YouTubePlayablesAdapter();void playables.initialize();game.start();requestAnimationFrame(()=>{playables.firstFrameReady();playables.gameReady();});playables.onPause(()=>game.stop());playables.onResume(()=>game.start());playables.onAudioEnabledChange(enabled=>game.audio.setMuted(!enabled));
+let selectedId:string|null=player.id;
+function el<K extends keyof HTMLElementTagNameMap>(tag:K,cls?:string,text?:string):HTMLElementTagNameMap[K]{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;}
+function renderList():void{list.replaceChildren();for(const o of scene.objects){const row=el("button","object-row"+(o.id===selectedId?" selected":""),(o.shape==="circle"?"◉  ":"▰  ")+o.name);row.type="button";row.addEventListener("click",()=>{selectedId=o.id;renderEditor();});list.append(row);}count.textContent=scene.objects.length+" objects";sceneName.textContent=scene.name;}
+function renderAssets():void{assetList.replaceChildren();const records=assets.list();if(!records.length){assetList.textContent="No imported assets.";return;}for(const a of records){const row=el("div","asset-row",a.kind==="image"?"▧  "+a.name:"♫  "+a.name);row.title="Click to assign to selected object";row.style.cursor="pointer";row.addEventListener("click",async()=>{const o=selectedId?scene.find(selectedId):undefined;if(!o)return;if(a.kind==="image"){o.image=await assets.loadImage(a.url);o.width=o.width||128;o.height=o.height||128;renderEditor();}});assetList.append(row);}}
+function bindNumber(id:string,apply:(v:number)=>void):void{inspector.querySelector<HTMLInputElement>("#"+id)?.addEventListener("input",e=>{const v=Number((e.currentTarget as HTMLInputElement).value);if(Number.isFinite(v))apply(v);});}
+function renderEditor():void{renderList();inspector.replaceChildren();const o=selectedId?scene.find(selectedId):undefined;if(!o){inspector.append(el("div","empty","Select an object in the hierarchy."));return;}
+inspector.innerHTML=`<label>NAME<input id="name" maxlength="80"></label><div class="section-label">TRANSFORM</div><div class="field-grid"><label>POSITION X<input id="x" type="number"></label><label>POSITION Y<input id="y" type="number"></label><label>ROTATION<input id="rotation" type="number"></label><label>SCALE X<input id="sx" type="number" step=".1"></label><label>SCALE Y<input id="sy" type="number" step=".1"></label><label>LAYER<input id="layer" type="number"></label><label>WIDTH<input id="width" type="number"></label><label>HEIGHT<input id="height" type="number"></label><label>COLOR<input id="color" type="color"></label></div><div class="section-label">PHYSICS</div><label>BODY TYPE<select id="body"><option value="static">Static</option><option value="dynamic">Dynamic</option></select></label><label>MASS<input id="mass" type="number" min=".01" step=".1"></label><label>RESTITUTION<input id="bounce" type="number" min="0" max="1" step=".05"></label><div class="section-label">RENDER</div><label>VISIBILITY<select id="visible"><option value="true">Visible</option><option value="false">Hidden</option></select></label><label>OPACITY<input id="opacity" type="number" min="0" max="1" step=".05"></label><button id="delete-object" class="danger" type="button">Delete object</button>`;
+const set=(id:string,v:string)=>{const f=inspector.querySelector<HTMLInputElement|HTMLSelectElement>("#"+id);if(f)f.value=v;};set("name",o.name);set("x",String(o.position.x));set("y",String(o.position.y));set("rotation",String(o.rotation));set("sx",String(o.scale.x));set("sy",String(o.scale.y));set("layer",String(o.layer));set("width",String(o.width));set("height",String(o.height));set("color",o.color);set("body",o.staticBody?"static":"dynamic");set("mass",String(o.mass));set("bounce",String(o.restitution));set("visible",String(o.visible));set("opacity",String(o.opacity));
+inspector.querySelector<HTMLInputElement>("#name")?.addEventListener("input",e=>{o.name=(e.currentTarget as HTMLInputElement).value;renderList();});bindNumber("x",v=>o.position.x=v);bindNumber("y",v=>o.position.y=v);bindNumber("rotation",v=>o.rotation=v);bindNumber("sx",v=>o.scale.x=v);bindNumber("sy",v=>o.scale.y=v);bindNumber("layer",v=>o.layer=v);bindNumber("width",v=>o.width=Math.max(1,v));bindNumber("height",v=>o.height=Math.max(1,v));bindNumber("mass",v=>o.mass=Math.max(.01,v));bindNumber("bounce",v=>o.restitution=Math.max(0,Math.min(1,v)));bindNumber("opacity",v=>o.opacity=Math.max(0,Math.min(1,v)));
+inspector.querySelector<HTMLInputElement>("#color")?.addEventListener("input",e=>o.color=(e.currentTarget as HTMLInputElement).value);inspector.querySelector<HTMLSelectElement>("#body")?.addEventListener("change",e=>o.staticBody=(e.currentTarget as HTMLSelectElement).value==="static");inspector.querySelector<HTMLSelectElement>("#visible")?.addEventListener("change",e=>o.visible=(e.currentTarget as HTMLSelectElement).value==="true");inspector.querySelector("#delete-object")?.addEventListener("click",()=>{scene.remove(o.id);selectedId=scene.objects[0]?.id??null;renderEditor();});}
+function addObject(shape:"rect"|"circle"):void{const o=new GameObject(shape==="rect"?"Rectangle":"Circle");o.shape=shape;o.position.set(Math.random()*220-110,Math.random()*120-60);o.color=shape==="rect"?"#6c8cff":"#62d6b0";scene.add(o);selectedId=o.id;renderEditor();}
+document.querySelector("#add-rect")?.addEventListener("click",()=>addObject("rect"));document.querySelector("#add-circle")?.addEventListener("click",()=>addObject("circle"));
+document.querySelector("#import-asset")?.addEventListener("click",()=>document.querySelector<HTMLInputElement>("#asset-input")?.click());
+document.querySelector<HTMLInputElement>("#asset-input")?.addEventListener("change",async e=>{for(const f of Array.from((e.currentTarget as HTMLInputElement).files??[])){try{const a=assets.importFile(f);if(a.kind==="image"){const image=await assets.loadImage(a.url),o=new GameObject(f.name);o.image=image;o.width=image.naturalWidth;o.height=image.naturalHeight;o.scale.set(Math.min(1,240/o.width),Math.min(1,180/o.height));scene.add(o);selectedId=o.id;}}catch(err){alert(err instanceof Error?err.message:String(err));}}renderAssets();renderEditor();});
+document.querySelector("#save-scene")?.addEventListener("click",()=>{localStorage.setItem("nova-scene",scene.serialize());SceneExporter.downloadScene(scene);});
+document.querySelector("#export-scene")?.addEventListener("click",()=>SceneExporter.downloadHtmlPreview(scene));
+const load=document.querySelector<HTMLInputElement>("#scene-input");load?.addEventListener("change",async e=>{const f=(e.currentTarget as HTMLInputElement).files?.[0];if(!f)return;try{scene=Scene.deserialize(await f.text());game.setScene(scene);selectedId=scene.objects[0]?.id??null;renderEditor();}catch(err){alert(err instanceof Error?err.message:String(err));}});
+const importButton=el("button","secondary","Load Scene");importButton.type="button";importButton.addEventListener("click",()=>load?.click());document.querySelector(".top-actions")?.insertBefore(importButton,document.querySelector("#save-scene")??null);
+try{const saved=localStorage.getItem("nova-scene");if(saved){scene=Scene.deserialize(saved);game.setScene(scene);selectedId=scene.objects[0]?.id??null;}}catch{localStorage.removeItem("nova-scene");}
+renderAssets();renderEditor();
