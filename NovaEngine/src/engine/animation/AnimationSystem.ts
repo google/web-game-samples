@@ -61,6 +61,18 @@ export class AnimationSystem {
     });
   }
 
+  addTrack(target: GameObject, track: AnimationTrack): void {
+    if (!Number.isFinite(track.from) || !Number.isFinite(track.to) ||
+        !Number.isFinite(track.duration) || track.duration <= 0 ||
+        (track.delay !== undefined && (!Number.isFinite(track.delay) || track.delay < 0))) {
+      throw new Error("Animation track values and duration must be finite; duration must be positive.");
+    }
+    if (target.animationTracks.length >= 100) throw new Error("An object can have at most 100 animation tracks.");
+    const stored = { ...track };
+    target.animationTracks.push(stored);
+    this.tracks.push({ target, track: stored, elapsed: 0, forward: true });
+  }
+
   startScene(scene: Scene): void {
     this.tracks = scene.objects.flatMap(target => target.animationTracks.map(track => ({
       target, track: { ...track }, elapsed: 0, forward: true,
