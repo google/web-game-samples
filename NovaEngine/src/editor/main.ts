@@ -53,7 +53,7 @@ const game = new NovaGame(canvas, scene);
 game.physics.gravityY = 900;
 let assets = new AssetManager();
 const playables = new YouTubePlayablesAdapter();
-let selectedId: string | null = player.id;
+let selectedId: string | null = player.id;\nlet sdkPaused = false;\nlet editorInitialized = false;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -336,7 +336,7 @@ async function initializeEditor(): Promise<void> {
       if (saved) { scene = Scene.deserialize(saved); game.setScene(scene); selectedId = scene.objects[0]?.id ?? null; }
     } catch { try { localStorage.removeItem("nova-scene"); } catch { /* Storage may be disabled. */ } }
   }
-  renderAssets(); renderEditor(); game.start();
+  renderAssets(); renderEditor(); editorInitialized = true; if (!sdkPaused) game.start();
 }
 void initializeEditor().catch(error => {
   console.error("[Nova] Editor initialization failed.", error);
