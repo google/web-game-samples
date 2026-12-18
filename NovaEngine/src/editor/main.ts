@@ -4,7 +4,8 @@ import { Scene } from "../engine/core/Scene";
 import { AssetManager } from "../engine/assets/AssetManager";
 import { SceneExporter } from "../engine/export/SceneExporter";
 import { RuntimeExporter } from "../engine/export/RuntimeExporter";
-import { AnimationSystem, AnimatableProperty } from "../engine/animation/AnimationSystem";
+import { AnimationSystem } from "../engine/animation/AnimationSystem";
+import { AnimatableProperty } from "../engine/core/GameObject";
 import { YouTubePlayablesAdapter } from "../playables/PlayablesAdapter";
 import "./style.css";
 
