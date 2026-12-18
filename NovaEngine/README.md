@@ -13,7 +13,7 @@ TypeScript-first 2D Canvas HTML5 engine and browser editor. This repository cont
 - Image/audio import with validation, asset removal, image assignment, audio preview, and portable project JSON manifests containing embedded binary asset data.
 - YouTube Playables adapter for readiness, pause/resume, audio settings, and cloud save.
 - Portable project JSON export/import and standalone HTML **visual preview** export with embedded image sprites.
-- Vitest regression tests for scene graph invariants and core collision cases.
+- Vitest regression tests for scene graphs, physics, animation, assets, project export, input lifecycle, and Playables SDK behavior.
 
 ## Run and validate
 
@@ -22,6 +22,7 @@ Requires Node.js 22.12+.
 ```sh
 npm install
 npm run dev
+npm audit --audit-level=moderate
 npm run typecheck
 npm test
 npm run build
@@ -30,7 +31,7 @@ npm run check:bundle
 
 ## Editor
 
-Create rectangles and circles, edit transforms/physics/render settings, import image/audio files, assign images to objects, preview audio, save/load portable project JSON (scene plus embedded assets), load legacy scene JSON, and export a standalone HTML preview. Imported assets are limited to 50 MiB each and 100 MiB total per project.
+Create rectangles and circles, edit transforms/physics/render settings, import image/audio files, assign images to objects, preview audio, save/load portable project JSON (scene plus embedded assets), load legacy scene JSON, and export a standalone HTML preview. Imported assets are limited to less than 30 MiB each and 100 MiB total per project.
 
 ## YouTube Playables
 
@@ -42,7 +43,7 @@ The SDK script is loaded before game code. The adapter uses the Playables SDK wh
 - Parent transforms are inherited by rendering and exposed through world-transform helpers; the editor supports selecting a parent, but not drag-and-drop hierarchy management. Rotated rectangles still use conservative AABB collision bounds, and nested non-uniform scaling plus rotation cannot represent shear.
 - Animation currently provides tweens, not a full sprite-sheet/timeline editor.
 - Project manifests embed imported image/audio bytes in a portable JSON file, but assets are not stored in a persistent project database and are not packed or compressed. The HTML preview embeds image sprites only; it does not package audio assets.
-- The HTML exporter is a static scene visual preview. It does not bundle the engine runtime, physics, input, animation, audio, or imported image binaries into a distributable game.
+- The HTML exporter is a static scene visual preview with embedded image sprites. It does not bundle the engine runtime, physics, input, animation, or audio into a distributable game.
 - Playables SDK lifecycle and cloud-save calls require validation in the official runtime and test suite. No certification or acceptance is claimed.
 
 The regression suite covers selected invariants and collision cases, not every browser, device, input, or game scenario. Treat this as a sample/prototype until the remaining workflows and platform checks are completed.
