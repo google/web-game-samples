@@ -34,6 +34,7 @@ describe("YouTubePlayablesAdapter", () => {
   });
 
   it("rejects save payloads larger than three MiB and malformed UTF-16", async () => {
+    fakeWindow.localStorage = { setItem: vi.fn(), getItem: () => null };
     const adapter = new YouTubePlayablesAdapter();
     await expect(adapter.saveData("é".repeat(1_600_000))).rejects.toThrow(/3 MiB/);
     await expect(adapter.saveData("\ud800")).rejects.toThrow(/well-formed UTF-16/);
