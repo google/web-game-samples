@@ -260,6 +260,7 @@ describe("AssetManager", () => {
     const image = assets.importFile(new File([new Uint8Array([1, 2, 3])], "sprite.png", { type: "image/png" }));
     const audio = assets.importFile(new File([new Uint8Array([4, 5, 6])], "sound.mp3", { type: "audio/mpeg" }));
     const manifest = await assets.serialize();
+    await expect(assets.serialize(5)).rejects.toThrow(/configured export\/save size limit/);
 
     const restored = new AssetManager();
     restored.restore(manifest);
@@ -289,6 +290,7 @@ describe("Project export", () => {
     const project = await SceneExporter.serializeProject(scene, assets);
     expect(project.format).toBe("nova-project");
     expect(project.assets).toHaveLength(1);
+    await expect(SceneExporter.serializeProject(scene, assets, 2)).rejects.toThrow(/configured export\/save size limit/);
     const restored = Scene.deserialize(JSON.stringify(project.scene));
     expect(restored.find(object.id)?.assetId).toBe(image.id);
     const invalidScene = new Scene();
