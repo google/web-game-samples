@@ -7,7 +7,38 @@ const game=new NovaGame(canvas,scene),assets=new AssetManager(),playables=new Yo
 let selectedId:string|null=player.id;
 function el<K extends keyof HTMLElementTagNameMap>(tag:K,cls?:string,text?:string):HTMLElementTagNameMap[K]{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;}
 function renderList():void{list.replaceChildren();for(const o of scene.objects){const row=el("button","object-row"+(o.id===selectedId?" selected":""),(o.shape==="circle"?"◉  ":"▰  ")+o.name);row.type="button";row.addEventListener("click",()=>{selectedId=o.id;renderEditor();});let depth=0,parent=o.parentId;while(parent&&depth<scene.objects.length){depth++;parent=scene.find(parent)?.parentId??null;}row.style.marginLeft=(8+depth*12)+"px";row.style.width="calc(100% - "+(16+depth*12)+"px)";list.append(row);}count.textContent=scene.objects.length+" objects";sceneName.textContent=scene.name;}
-function renderAssets():void{assetList.replaceChildren();const records=assets.list();if(!records.length){assetList.textContent="No imported assets.";return;}for(const a of records){const row=el("div","asset-row",a.kind==="image"?"▧  "+a.name:"♫  "+a.name);row.title="Click to assign to selected object";row.style.cursor="pointer";row.addEventListener("click",async()=>{const o=selectedId?scene.find(selectedId):undefined;if(!o)return;if(a.kind==="image"){o.image=await assets.loadImage(a.url);o.width=o.width||128;o.height=o.height||128;renderEditor();}else{await game.audio.play(a.url).catch(error=>alert(error instanceof Error?error.message:String(error)));}});assetList.append(row);}}
+function renderAssets():void{
+assetList.replaceChildren();
+const records=assets.list();
+if(!records.length){assetList.textContent="No imported assets.";return;}
+for(const a of records){
+const row=el("div","asset-row");
+const use=el("button","asset-use",(a.kind==="image"?"▧  ":"♫  ")+a.name);
+use.type="button";
+use.title=a.kind==="image"?"Assign image to selected object":"Preview audio";
+use.addEventListener("click",async()=>{
+const o=selectedId?scene.find(selectedId):undefined;
+if(a.kind==="image"){
+if(!o){alert("Select an object before assigning an image.");return;}
+try{o.image=await assets.loadImage(a.url);o.width=o.width||128;o.height=o.height||128;renderEditor();}
+catch(error){alert(error instanceof Error?error.message:String(error));}
+}else{
+await game.audio.play(a.url).catch(error=>alert(error instanceof Error?error.message:String(error)));
+}
+});
+const remove=el("button","asset-remove","×");
+remove.type="button";
+remove.title="Remove asset";
+remove.addEventListener("click",()=>{
+if(a.kind==="audio")game.audio.stopAll();
+for(const object of scene.objects)if(object.image?.src===a.url)object.image=undefined;
+assets.remove(a.id);
+renderAssets();
+});
+row.append(use,remove);
+assetList.append(row);
+}
+}
 function bindNumber(id:string,apply:(v:number)=>void):void{inspector.querySelector<HTMLInputElement>("#"+id)?.addEventListener("input",e=>{const v=Number((e.currentTarget as HTMLInputElement).value);if(Number.isFinite(v))apply(v);});}
 function renderEditor():void{renderList();inspector.replaceChildren();const o=selectedId?scene.find(selectedId):undefined;if(!o){inspector.append(el("div","empty","Select an object in the hierarchy."));return;}
 inspector.innerHTML=`<label>NAME<input id="name" maxlength="80"></label><label>PARENT<select id="parent"><option value="">None (root)</option></select></label><div class="section-label">TRANSFORM</div><div class="field-grid"><label>POSITION X<input id="x" type="number"></label><label>POSITION Y<input id="y" type="number"></label><label>ROTATION<input id="rotation" type="number"></label><label>SCALE X<input id="sx" type="number" step=".1"></label><label>SCALE Y<input id="sy" type="number" step=".1"></label><label>LAYER<input id="layer" type="number"></label><label>WIDTH<input id="width" type="number"></label><label>HEIGHT<input id="height" type="number"></label><label>COLOR<input id="color" type="color"></label></div><div class="section-label">PHYSICS</div><label>BODY TYPE<select id="body"><option value="static">Static</option><option value="dynamic">Dynamic</option></select></label><label>MASS<input id="mass" type="number" min=".01" step=".1"></label><label>RESTITUTION<input id="bounce" type="number" min="0" max="1" step=".05"></label><div class="section-label">RENDER</div><label>VISIBILITY<select id="visible"><option value="true">Visible</option><option value="false">Hidden</option></select></label><label>OPACITY<input id="opacity" type="number" min="0" max="1" step=".05"></label><button id="delete-object" class="danger" type="button">Delete object</button>`;
