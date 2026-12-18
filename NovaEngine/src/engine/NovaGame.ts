@@ -52,6 +52,8 @@ export class NovaGame {
     this.frame = 0;
     this.accumulator = 0;
     this.input.pause();
+    this.audio.stopAll();
+    void this.audio.suspend();
   }
 
   setScene(scene: Scene): void { this.activeScene = scene; this.animations.clear(); this.animations.startScene(scene); this.animationTracksStarted = true; }
@@ -70,7 +72,6 @@ export class NovaGame {
     }
     const rect = this.canvas.getBoundingClientRect();
     this.renderer.render(this.activeScene, rect.width, rect.height);
-    this.input.endFrame();
     if (!this.firstFrameNotified) { this.firstFrameNotified = true; this.onFirstFrame?.(); }
     this.frame = requestAnimationFrame(this.loop);
   };
