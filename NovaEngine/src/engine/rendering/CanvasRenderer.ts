@@ -51,10 +51,18 @@ export class CanvasRenderer {
     context.save();
     context.translate(width / 2, height / 2);
     const visited = new Set<string>();
+    const skipSubtree = (object: GameObject): void => {
+      if (visited.has(object.id)) return;
+      visited.add(object.id);
+      for (const child of children.get(object.id) ?? []) skipSubtree(child);
+    };
     const draw = (object: GameObject): void => {
       if (visited.has(object.id)) return;
       visited.add(object.id);
-      if (!object.visible) return;
+      if (!object.visible) {
+        for (const child of children.get(object.id) ?? []) skipSubtree(child);
+        return;
+      }
 
       context.save();
       context.globalAlpha *= Math.max(0, Math.min(1, object.opacity));
