@@ -1,6 +1,26 @@
 import { Scene } from "../core/Scene";
+import { AssetManager } from "../assets/AssetManager";
 
 export class SceneExporter {
+  static async serializeProject(scene: Scene, assets: AssetManager): Promise<{
+    format: "nova-project";
+    version: 1;
+    scene: unknown;
+    assets: Awaited<ReturnType<AssetManager["serialize"]>>;
+  }> {
+    return {
+      format: "nova-project",
+      version: 1,
+      scene: JSON.parse(scene.serialize()),
+      assets: await assets.serialize(),
+    };
+  }
+
+  static async downloadProject(scene: Scene, assets: AssetManager, filename = "nova-project.json"): Promise<void> {
+    const project = await this.serializeProject(scene, assets);
+    this.download(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }), filename);
+  }
+
   static downloadScene(scene: Scene, filename = "nova-scene.json"): void {
     this.download(new Blob([scene.serialize()], { type: "application/json" }), filename);
   }
