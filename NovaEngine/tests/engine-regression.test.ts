@@ -20,6 +20,21 @@ describe("Scene graph", () => {
     expect(restored.find(child.id)?.parentId).toBe(parent.id);
   });
 
+  it("rejects malformed scene data and missing parent references", () => {
+    const invalid = JSON.stringify({
+      version: 1,
+      name: "Invalid",
+      objects: [{
+        id: "one", name: "One", x: 0, y: 0, scaleX: 1, scaleY: 1,
+        rotation: 0, color: "#fff", width: 10, height: 10, radius: 5,
+        visible: true, shape: "rect", parentId: "missing", layer: 0,
+        staticBody: true, mass: 1, restitution: 0,
+      }],
+    });
+    expect(() => Scene.deserialize(invalid)).toThrow();
+    expect(() => Scene.deserialize("{not-json")).toThrow();
+  });
+
   it("rejects self-parenting and hierarchy cycles", () => {
     const scene = new Scene();
     const a = scene.add(new GameObject("A"));
@@ -60,8 +75,14 @@ describe("Scene graph", () => {
     const parent = scene.add(new GameObject("Parent"));
     const child = scene.add(new GameObject("Child"));
     scene.setParent(child.id, parent.id);
+    parent.position.set(20, 30);
+    child.position.set(5, 7);
+    const before = scene.getWorldTransform(child.id);
     scene.remove(parent.id);
     expect(child.parentId).toBeNull();
+    const after = scene.getWorldTransform(child.id);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
   });
 });
 
