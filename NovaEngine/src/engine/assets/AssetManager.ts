@@ -77,7 +77,10 @@ export class AssetManager {
 
   async serialize(): Promise<SerializedAsset[]> {
     const serialized: SerializedAsset[] = [];
+    let totalBytes = 0;
     for (const record of this.records.values()) {
+      totalBytes += record.size;
+      if (totalBytes > 100 * 1024 * 1024) throw new Error("Project assets exceed the 100 MiB export limit.");
       const bytes = new Uint8Array(await record.file.arrayBuffer());
       let binary = "";
       for (let offset = 0; offset < bytes.length; offset += 0x8000) {
@@ -98,6 +101,8 @@ export class AssetManager {
       throw new Error("Invalid project asset manifest.");
     }
     const ids = new Set<string>();
+    const prepared: Array<{ id: string; file: File }> = [];
+    let totalBytes = 0;
     for (const item of serialized) {
       if (
         !item || typeof item !== "object" ||
@@ -107,15 +112,22 @@ export class AssetManager {
       ) {
         throw new Error("Project contains an invalid asset entry.");
       }
+      if (!IMAGE_TYPES.has(item.mimeType) && !AUDIO_TYPES.has(item.mimeType)) {
+        throw new Error("Project contains an unsupported asset MIME type.");
+      }
       let binary: string;
       try { binary = atob(item.dataBase64); }
       catch { throw new Error("Project asset data is not valid base64."); }
       const bytes = new Uint8Array(binary.length);
       for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-      const file = new File([bytes], item.name, { type: item.mimeType });
-      const record = this.importFile(file, item.id);
-      ids.add(record.id);
+      totalBytes += bytes.byteLength;
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_ASSET_BYTES || totalBytes > 100 * 1024 * 1024) {
+        throw new Error("Project assets exceed the supported size limits.");
+      }
+      prepared.push({ id: item.id, file: new File([bytes], item.name, { type: item.mimeType }) });
+      ids.add(item.id);
     }
+    for (const item of prepared) this.importFile(item.file, item.id);
   }
 
   remove(id: string): void {
