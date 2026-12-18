@@ -28,12 +28,14 @@ jobs:
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@4992456781334f2795ae9dd169f5041797d85689 # v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
       - name: Install dependencies
         run: npm install
       - name: Type-check
         run: npm run typecheck
+      - name: Regression tests
+        run: npm test
       - name: Build
         run: npm run build
