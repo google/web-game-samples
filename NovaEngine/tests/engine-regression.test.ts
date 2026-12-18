@@ -36,6 +36,18 @@ describe("Scene graph", () => {
     });
     expect(() => Scene.deserialize(invalid)).toThrow();
     expect(() => Scene.deserialize("{not-json")).toThrow();
+
+    const broken = new Scene();
+    const orphan = broken.add(new GameObject("Orphan"));
+    orphan.parentId = "missing-parent";
+    expect(() => broken.serialize()).toThrow(/missing parent/);
+
+    const cyclic = new Scene();
+    const first = cyclic.add(new GameObject("First"));
+    const second = cyclic.add(new GameObject("Second"));
+    first.parentId = second.id;
+    second.parentId = first.id;
+    expect(() => cyclic.serialize()).toThrow(/cycle/);
   });
 
   it("rejects self-parenting and hierarchy cycles", () => {
