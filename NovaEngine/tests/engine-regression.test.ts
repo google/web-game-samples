@@ -326,6 +326,8 @@ describe("Standalone runtime export", () => {
     expect(html).toContain("function animate(dt)");
     expect(html).toContain("animationTracks");
     expect(html).toContain("pingPong");
+    expect(html).toContain("Final pause flush exceeds 64 KiB.");
+    expect(html).toContain("autosaveElapsed>=30");
     expect(html).toContain("AQID");
     expect(html).toContain('"data:"+asset.mimeType+";base64,"');
     const scriptStart = html.indexOf("<script>\n") + "<script>\n".length;
