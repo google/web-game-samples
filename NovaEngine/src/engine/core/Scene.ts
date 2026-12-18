@@ -59,7 +59,7 @@ export class Scene {
     return this.objects.find(object => object.id === id);
   }
 
-  setParent(childId: string, parentId: string | null): void {
+  setParent(childId: string, parentId: string | null, preserveWorldTransform = true): void {
     const child = this.find(childId);
     if (!child) throw new Error("Child not found.");
     if (parentId === childId) throw new Error("An object cannot parent itself.");
@@ -76,7 +76,55 @@ export class Scene {
     child.parentId = parentId;
   }
 
-  serialize(): string {
+
+  getWorldTransform(id: string): { x: number; y: number; scaleX: number; scaleY: number; rotation: number } {
+    const object = this.find(id);
+    if (!object) throw new Error("Object not found.");
+    const chain: GameObject[] = [];
+    const visited = new Set<string>();
+    let current: GameObject | undefined = object;
+    while (current) {
+      if (visited.has(current.id)) throw new Error("Scene hierarchy contains a cycle.");
+      visited.add(current.id);
+      chain.push(current);
+      current = current.parentId ? this.find(current.parentId) : undefined;
+    }
+    let result = { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
+    for (let index = chain.length - 1; index >= 0; index--) {
+      const local = chain[index];
+      const radians = result.rotation * Math.PI / 180;
+      const offsetX = local.position.x * result.scaleX;
+      const offsetY = local.position.y * result.scaleY;
+      result = {
+        x: result.x + offsetX * Math.cos(radians) - offsetY * Math.sin(radians),
+        y: result.y + offsetX * Math.sin(radians) + offsetY * Math.cos(radians),
+        scaleX: result.scaleX * local.scale.x,
+        scaleY: result.scaleY * local.scale.y,
+        rotation: result.rotation + local.rotation,
+      };
+    }
+    return result;
+  }
+
+  setWorldPosition(id: string, x: number, y: number): void {
+    const object = this.find(id);
+    if (!object) throw new Error("Object not found.");
+    if (!object.parentId) {
+      object.position.set(x, y);
+      return;
+    }
+    const parent = this.getWorldTransform(object.parentId);
+    const dx = x - parent.x;
+    const dy = y - parent.y;
+    const radians = -parent.rotation * Math.PI / 180;
+    const localX = dx * Math.cos(radians) - dy * Math.sin(radians);
+    const localY = dx * Math.sin(radians) + dy * Math.cos(radians);
+    if (Math.abs(parent.scaleX) < 1e-8 || Math.abs(parent.scaleY) < 1e-8) {
+      throw new Error("Cannot position a child beneath a zero-scale parent.");
+    }
+    object.position.set(localX / parent.scaleX, localY / parent.scaleY);
+  }
+\n  serialize(): string {
     const data: SceneData = {
       version: 1,
       name: this.name,
@@ -172,7 +220,7 @@ export class Scene {
     }
 
     for (const object of scene.objects) {
-      if (object.parentId) scene.setParent(object.id, object.parentId);
+      if (object.parentId) scene.setParent(object.id, object.parentId, false);
     }
     return scene;
   }
