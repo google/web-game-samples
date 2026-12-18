@@ -1,6 +1,5 @@
-import { GameObject } from "../core/GameObject";
-
-export type AnimatableProperty = "x" | "y" | "rotation" | "scaleX" | "scaleY" | "opacity";
+import { AnimationTrack, AnimatableProperty, GameObject } from "../core/GameObject";
+import { Scene } from "../core/Scene";
 
 interface Tween {
   target: GameObject;
@@ -12,9 +11,38 @@ interface Tween {
   ease: (t: number) => number;
   done?: () => void;
 }
+interface ActiveTrack {
+  target: GameObject;
+  track: AnimationTrack;
+  elapsed: number;
+  forward: boolean;
+}
+
+function readValue(target: GameObject, property: AnimatableProperty): number {
+  switch (property) {
+    case "x": return target.position.x;
+    case "y": return target.position.y;
+    case "rotation": return target.rotation;
+    case "scaleX": return target.scale.x;
+    case "scaleY": return target.scale.y;
+    case "opacity": return target.opacity;
+  }
+}
+
+function writeValue(target: GameObject, property: AnimatableProperty, value: number): void {
+  switch (property) {
+    case "x": target.position.x = value; break;
+    case "y": target.position.y = value; break;
+    case "rotation": target.rotation = value; break;
+    case "scaleX": target.scale.x = value; break;
+    case "scaleY": target.scale.y = value; break;
+    case "opacity": target.opacity = Math.max(0, Math.min(1, value)); break;
+  }
+}
 
 export class AnimationSystem {
   private tweens: Tween[] = [];
+  private tracks: ActiveTrack[] = [];
 
   tween(
     target: GameObject,
@@ -26,25 +54,17 @@ export class AnimationSystem {
     if (!Number.isFinite(to) || !Number.isFinite(duration) || duration <= 0) {
       throw new Error("Tween target and duration must be finite; duration must be positive.");
     }
-    const values: Record<AnimatableProperty, number> = {
-      x: target.position.x,
-      y: target.position.y,
-      rotation: target.rotation,
-      scaleX: target.scale.x,
-      scaleY: target.scale.y,
-      opacity: target.opacity,
-    };
-    this.cancel(target, property);
+    this.cancelTween(target, property);
     this.tweens.push({
-      target,
-      property,
-      from: values[property],
-      to,
-      duration,
-      elapsed: 0,
-      ease: options.ease ?? (t => t),
-      done: options.onComplete,
+      target, property, from: readValue(target, property), to, duration,
+      elapsed: 0, ease: options.ease ?? (t => t), done: options.onComplete,
     });
+  }
+
+  startScene(scene: Scene): void {
+    this.tracks = scene.objects.flatMap(target => target.animationTracks.map(track => ({
+      target, track: { ...track }, elapsed: 0, forward: true,
+    })));
   }
 
   update(dt: number): void {
@@ -53,19 +73,26 @@ export class AnimationSystem {
       tween.elapsed = Math.min(tween.duration, tween.elapsed + dt);
       const progress = tween.elapsed / tween.duration;
       const eased = Math.max(0, Math.min(1, tween.ease(progress)));
-      const value = tween.from + (tween.to - tween.from) * eased;
-      switch (tween.property) {
-        case "x": tween.target.position.x = value; break;
-        case "y": tween.target.position.y = value; break;
-        case "rotation": tween.target.rotation = value; break;
-        case "scaleX": tween.target.scale.x = value; break;
-        case "scaleY": tween.target.scale.y = value; break;
-        case "opacity": tween.target.opacity = value; break;
-      }
-      if (progress >= 1) {
-        tween.done?.();
-        return false;
-      }
+      writeValue(tween.target, tween.property, tween.from + (tween.to - tween.from) * eased);
+      if (progress >= 1) { tween.done?.(); return false; }
+      return true;
+    });
+
+    this.tracks = this.tracks.filter(state => {
+      const { track, target } = state;
+      state.elapsed += dt;
+      const delay = track.delay ?? 0;
+      if (state.elapsed < delay) return true;
+      const progress = Math.min(1, (state.elapsed - delay) / track.duration);
+      const eased = track.easing === "easeInOut" ? AnimationSystem.easeInOut(progress) : progress;
+      const from = state.forward ? track.from : track.to;
+      const to = state.forward ? track.to : track.from;
+      writeValue(target, track.property, from + (to - from) * eased);
+      if (progress < 1) return true;
+      if (!track.loop) return false;
+      if (track.pingPong) state.forward = !state.forward;
+      else state.forward = true;
+      state.elapsed = delay;
       return true;
     });
   }
@@ -74,10 +101,17 @@ export class AnimationSystem {
     this.tweens = this.tweens.filter(tween =>
       tween.target !== target || (property !== undefined && tween.property !== property),
     );
+    if (property === undefined) this.tracks = this.tracks.filter(track => track.target !== target);
+    else this.tracks = this.tracks.filter(track => track.target !== target || track.track.property !== property);
+  }
+
+  private cancelTween(target: GameObject, property: AnimatableProperty): void {
+    this.tweens = this.tweens.filter(tween => tween.target !== target || tween.property !== property);
   }
 
   clear(): void {
     this.tweens = [];
+    this.tracks = [];
   }
 
   static easeInOut(t: number): number {
