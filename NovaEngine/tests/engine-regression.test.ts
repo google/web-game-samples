@@ -6,6 +6,7 @@ import { AnimationSystem } from "../src/engine/animation/AnimationSystem";
 import { AssetManager } from "../src/engine/assets/AssetManager";
 import { SceneExporter } from "../src/engine/export/SceneExporter";
 import { RuntimeExporter } from "../src/engine/export/RuntimeExporter";
+import { CanvasRenderer } from "../src/engine/rendering/CanvasRenderer";
 
 describe("Scene graph", () => {
   it("round-trips object transforms and parent relationships", () => {
@@ -136,6 +137,22 @@ describe("PhysicsWorld", () => {
     expect(collisions).toHaveLength(1);
     expect(a.position.x).toBeLessThan(0);
     expect(b.position.x).toBeGreaterThan(15);
+  });
+
+  it("does not simulate or collide descendants of hidden parents", () => {
+    const scene = new Scene();
+    const parent = scene.add(new GameObject("Hidden parent"));
+    parent.visible = false;
+    const child = scene.add(new GameObject("Child body"));
+    child.staticBody = false;
+    child.velocity.set(120, 0);
+    scene.setParent(child.id, parent.id, false);
+    const world = new PhysicsWorld();
+    world.gravityY = 0;
+    const before = scene.getWorldTransform(child.id);
+    expect(world.overlaps(scene)).toEqual([]);
+    expect(world.step(scene, 1 / 60)).toEqual([]);
+    expect(scene.getWorldTransform(child.id).x).toBeCloseTo(before.x);
   });
 
   it("keeps oversized objects in the spatial-hash broadphase", () => {
