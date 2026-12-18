@@ -55,7 +55,7 @@ export class PhysicsWorld {
     const grid = new Map<string, GameObject[]>();
     const oversized: GameObject[] = [];
     const pairs = new Map<string, [GameObject, GameObject]>();
-    const indices = new Map(active.map((object, index) => [object.id, index]));
+    const indices = new Map<string, number>(active.map((object, index) => [object.id, index]));
 
     const addPair = (a: GameObject, b: GameObject): void => {
       if (a === b) return;
