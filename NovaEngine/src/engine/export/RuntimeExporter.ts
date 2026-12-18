@@ -80,6 +80,14 @@ function setWorldPosition(o,x,y){const p=o.parentId?byId.get(o.parentId):null;if
 function bounds(o){const t=world(o),a=t.r*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
  if(o.shape==="circle"){const r=o.radius*Math.max(Math.abs(t.sx),Math.abs(t.sy));return{x:t.x,y:t.y,hw:r,hh:r,circle:true,r};}
  const hw=o.width*Math.abs(t.sx)/2,hh=o.height*Math.abs(t.sy)/2;return{x:t.x,y:t.y,hw:c*hw+s*hh,hh:s*hw+c*hh,circle:false};}
+function effectivelyVisible(o){const seen=new Set();let current=o;while(current){if(!current.visible||seen.has(current.id))return false;seen.add(current.id);current=current.parentId?byId.get(current.parentId):null;if(o.parentId&&!current&&seen.size===1)return false;}return true;}
+function candidatePairs(){const cell=128,grid=new Map(),oversized=[],pairs=new Map(),active=objects.filter(effectivelyVisible),order=new Map(active.map((o,i)=>[o.id,i]));
+ const add=(a,b)=>{if(a===b)return;const pair=order.get(a.id)<order.get(b.id)?[a,b]:[b,a];pairs.set(pair[0].id+":"+pair[1].id,pair);};
+ for(const o of active){const b=bounds(o),minX=Math.floor((b.x-b.hw)/cell),maxX=Math.floor((b.x+b.hw)/cell),minY=Math.floor((b.y-b.hh)/cell),maxY=Math.floor((b.y+b.hh)/cell),count=(maxX-minX+1)*(maxY-minY+1);
+ if(!Number.isFinite(count)||count>256){oversized.push(o);continue;}
+ for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const key=x+":"+y,bucket=grid.get(key)||[];for(const other of bucket)add(other,o);bucket.push(o);grid.set(key,bucket);}}
+ for(const o of oversized)for(const other of active)add(o,other);
+ return [...pairs.values()].sort((a,b)=>order.get(a[0].id)-order.get(b[0].id)||order.get(a[1].id)-order.get(b[1].id));}
 function hit(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(a.circle&&b.circle){const d=Math.hypot(dx,dy),p=a.r+b.r-d;return p>0?{nx:d?dx/d:1,ny:d?dy/d:0,p}:null;}
  if(a.circle||b.circle){const q=a.circle?a:b,r=a.circle?b:a,px=clamp(q.x,r.x-r.hw,r.x+r.hw),py=clamp(q.y,r.y-r.hh,r.y+r.hh),vx=q.x-px,vy=q.y-py,d=Math.hypot(vx,vy);
  if(d>=q.r)return null;const nx=d?vx/d:1,ny=d?vy/d:0;return a.circle?{nx:-nx,ny:-ny,p:q.r-d}:{nx,ny,p:q.r-d};}
@@ -93,8 +101,8 @@ function animate(dt){for(const state of tracks){if(state.done)continue;const t=s
 }
 function simulate(dt){if(player&&!player.staticBody){const h=clamp((keys.has("ArrowRight")||keys.has("KeyD")||touch.right?1:0)-(keys.has("ArrowLeft")||keys.has("KeyA")||touch.left?1:0)+mouseAxis,-1,1);player.vx=h*DATA.config.moveSpeed;
  if((keys.has("Space")||keys.has("ArrowUp")||keys.has("KeyW")||touch.jump||mouseJump)&&Math.abs(player.vy)<30)player.vy=-DATA.config.jumpSpeed;mouseJump=false;}
- for(const o of objects){if(o.staticBody||!o.visible)continue;const t=world(o);setWorldPosition(o,t.x+o.vx*dt+(o.accelerationX||0)*dt*dt/2,t.y+o.vy*dt+(DATA.config.gravityY+(o.accelerationY||0))*dt*dt/2);o.vx+=(o.accelerationX||0)*dt;o.vy+=(DATA.config.gravityY+(o.accelerationY||0))*dt;}
- for(let i=0;i<objects.length;i++)for(let j=i+1;j<objects.length;j++){const a=objects[i],b=objects[j];if(!a.visible||!b.visible||(a.staticBody&&b.staticBody))continue;
+ for(const o of objects){if(o.staticBody||!effectivelyVisible(o))continue;const t=world(o);setWorldPosition(o,t.x+o.vx*dt+(o.accelerationX||0)*dt*dt/2,t.y+o.vy*dt+(DATA.config.gravityY+(o.accelerationY||0))*dt*dt/2);o.vx+=(o.accelerationX||0)*dt;o.vy+=(DATA.config.gravityY+(o.accelerationY||0))*dt;}
+ for(const [a,b] of candidatePairs()){if(a.staticBody&&b.staticBody)continue;
  let ancestor=false,p=b.parentId,n=0;while(p&&n++<objects.length){if(p===a.id){ancestor=true;break;}p=byId.get(p)?.parentId||null;}p=a.parentId;n=0;
  while(!ancestor&&p&&n++<objects.length){if(p===b.id){ancestor=true;break;}p=byId.get(p)?.parentId||null;}if(ancestor)continue;
  const m=hit(bounds(a),bounds(b));if(!m)continue;const ia=a.staticBody?0:1/Math.max(.01,a.mass),ib=b.staticBody?0:1/Math.max(.01,b.mass),sum=ia+ib;if(!sum)continue;
