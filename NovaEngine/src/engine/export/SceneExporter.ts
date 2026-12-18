@@ -4,7 +4,7 @@ import { AssetManager } from "../assets/AssetManager";
 const MAX_PLAYABLE_FILE_BYTES = 30 * 1024 * 1024;
 
 export class SceneExporter {
-  static async serializeProject(scene: Scene, assets: AssetManager): Promise<{
+  static async serializeProject(scene: Scene, assets: AssetManager, maxAssetBytes = 100 * 1024 * 1024): Promise<{
     format: "nova-project";
     version: 1;
     scene: unknown;
@@ -20,7 +20,7 @@ export class SceneExporter {
       format: "nova-project",
       version: 1,
       scene: JSON.parse(scene.serialize()),
-      assets: await assets.serialize(),
+      assets: await assets.serialize(maxAssetBytes),
     };
   }
 
