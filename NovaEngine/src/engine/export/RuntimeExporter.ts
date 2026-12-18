@@ -18,7 +18,7 @@ const safeJson = (value: unknown): string => JSON.stringify(value)!
 /** Builds a self-contained Canvas game with bundled assets and Playables lifecycle hooks. */
 export class RuntimeExporter {
   static async createHtml(scene: Scene, assets: AssetManager, options: StandaloneExportOptions = {}): Promise<string> {
-    const project = await SceneExporter.serializeProject(scene, assets);
+    const project = await SceneExporter.serializeProject(scene, assets, 20 * 1024 * 1024);
     const title = (options.title || scene.name || "Nova Game").slice(0, 80)
       .replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" } as Record<string, string>)[c]!);
     const payload = safeJson({
