@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GameObject } from "../src/engine/core/GameObject";
 import { Scene } from "../src/engine/core/Scene";
 import { PhysicsWorld } from "../src/engine/physics/PhysicsWorld";
+import { AnimationSystem } from "../src/engine/animation/AnimationSystem";
 
 describe("Scene graph", () => {
   it("round-trips object transforms and parent relationships", () => {
@@ -146,5 +147,31 @@ describe("PhysicsWorld", () => {
     expect(world.step(scene, 1 / 60)).toHaveLength(1);
     ball.position.set(200, 200);
     expect(world.step(scene, 1 / 60)).toHaveLength(0);
+  });
+});
+
+describe("AnimationSystem", () => {
+  it("interpolates values and completes a tween once", () => {
+    const object = new GameObject("Animated");
+    const animations = new AnimationSystem();
+    let completed = 0;
+    animations.tween(object, "x", 100, 1, { onComplete: () => completed++ });
+    animations.update(0.5);
+    expect(object.position.x).toBeCloseTo(50);
+    expect(completed).toBe(0);
+    animations.update(0.5);
+    animations.update(0.5);
+    expect(object.position.x).toBeCloseTo(100);
+    expect(completed).toBe(1);
+  });
+
+  it("replaces conflicting tweens and rejects invalid durations", () => {
+    const object = new GameObject("Animated");
+    const animations = new AnimationSystem();
+    animations.tween(object, "x", 100, 1);
+    animations.tween(object, "x", 20, 1);
+    animations.update(1);
+    expect(object.position.x).toBeCloseTo(20);
+    expect(() => animations.tween(object, "y", 10, 0)).toThrow();
   });
 });
