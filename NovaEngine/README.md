@@ -37,7 +37,7 @@ The SDK script is loaded before game code. The adapter uses the Playables SDK wh
 
 ## Current limitations / acceptance scope
 
-- Physics is intentionally 2D and basic: rectangle contacts use axis-aligned bounds; rotated-rectangle/polygon SAT, joints, continuous collision detection, friction, and a broad-phase spatial index are not implemented.
+- Physics is intentionally 2D and basic: rectangle contacts use axis-aligned bounds and a uniform-grid broad-phase; rotated-rectangle/polygon SAT, joints, continuous collision detection, and friction are not implemented.
 - Parent transforms are inherited by rendering and exposed through world-transform helpers; the editor supports selecting a parent, but not drag-and-drop hierarchy management. Rotated rectangles still use conservative AABB collision bounds, and nested non-uniform scaling plus rotation cannot represent shear.
 - Animation currently provides tweens, not a full sprite-sheet/timeline editor.
 - Project manifests embed imported image/audio bytes in a portable JSON file, but assets are not stored in a persistent project database and are not packed or compressed. The HTML preview embeds image sprites only; it does not package audio assets.
