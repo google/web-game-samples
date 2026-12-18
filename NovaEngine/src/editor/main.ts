@@ -228,7 +228,7 @@ function addObject(shape: "rect" | "circle"): void {
   scene.add(object); selectedId = object.id; renderEditor();
 }
 
-function restoreProject(parsed: { format?: string; version?: number; scene?: unknown; assets?: unknown }): void {
+async function restoreProject(parsed: { format?: string; version?: number; scene?: unknown; assets?: unknown }): Promise<void> {
   if (parsed.version !== 1 || !parsed.scene) throw new Error("Unsupported Nova project version.");
   const restoredScene = Scene.deserialize(JSON.stringify(parsed.scene));
   const restoredAssets = new AssetManager();
@@ -237,15 +237,12 @@ function restoreProject(parsed: { format?: string; version?: number; scene?: unk
     for (const object of restoredScene.objects) {
       const asset = object.assetId ? restoredAssets.get(object.assetId) : undefined;
       if (object.assetId && !asset) throw new Error("Project scene references a missing asset.");
-      if (asset?.kind === "image") object.image = undefined;
+      if (asset?.kind === "image") object.image = await restoredAssets.loadImage(asset.url);
     }
-    assets.destroy(); assets = restoredAssets;
-    scene = restoredScene;
-    void Promise.all(scene.objects.map(async object => {
-      const asset = object.assetId ? assets.get(object.assetId) : undefined;
-      if (asset?.kind === "image") object.image = await assets.loadImage(asset.url);
-    })).then(renderEditor).catch(error => console.warn("[Nova] Some project images could not be decoded.", error));
   } catch (error) { restoredAssets.destroy(); throw error; }
+  assets.destroy();
+  assets = restoredAssets;
+  scene = restoredScene;
   game.setScene(scene);
   selectedId = scene.objects[0]?.id ?? null;
 }
@@ -292,7 +289,7 @@ loadInput?.addEventListener("change", async event => {
   if (!file) return;
   try {
     const parsed = JSON.parse(await file.text()) as { format?: string; version?: number; scene?: unknown; assets?: unknown };
-    if (parsed.format === "nova-project") restoreProject(parsed);
+    if (parsed.format === "nova-project") await restoreProject(parsed);
     else {
       scene = Scene.deserialize(JSON.stringify(parsed));
       game.setScene(scene); selectedId = scene.objects[0]?.id ?? null;
@@ -329,7 +326,7 @@ async function initializeEditor(): Promise<void> {
   if (cloudSave) {
     try {
       const parsed = JSON.parse(cloudSave) as { format?: string; version?: number; scene?: unknown; assets?: unknown };
-      if (parsed.format === "nova-project") restoreProject(parsed);
+      if (parsed.format === "nova-project") await restoreProject(parsed);
       else { scene = Scene.deserialize(cloudSave); game.setScene(scene); selectedId = scene.objects[0]?.id ?? null; }
     } catch (error) { console.warn("[Nova] Ignoring invalid cloud save.", error); }
   } else if (!playables.inPlayablesEnvironment) {
