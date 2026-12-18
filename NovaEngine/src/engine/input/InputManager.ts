@@ -1,6 +1,6 @@
 export class InputManager {
  private keys=new Set<string>(); private pressed=new Set<string>(); private released=new Set<string>(); private pointer={x:0,y:0,down:false,pressed:false,released:false}; private target:HTMLElement;
- constructor(target:HTMLElement=document){this.target=target;window.addEventListener("keydown",this.keyDown);window.addEventListener("keyup",this.keyUp);window.addEventListener("blur",this.clear);target.addEventListener("pointermove",this.move);target.addEventListener("pointerdown",this.down);window.addEventListener("pointerup",this.up);}
+ constructor(target:HTMLElement=document.documentElement){this.target=target;window.addEventListener("keydown",this.keyDown);window.addEventListener("keyup",this.keyUp);window.addEventListener("blur",this.clear);target.addEventListener("pointermove",this.move);target.addEventListener("pointerdown",this.down);window.addEventListener("pointerup",this.up);}
  private keyDown=(e:KeyboardEvent)=>{if(!this.keys.has(e.code))this.pressed.add(e.code);this.keys.add(e.code);}; private keyUp=(e:KeyboardEvent)=>{this.keys.delete(e.code);this.released.add(e.code);}; private clear=()=>{this.keys.clear();this.pointer.down=false;};
  private move=(e:PointerEvent)=>{const r=this.target instanceof HTMLElement?this.target.getBoundingClientRect():{left:0,top:0};this.pointer.x=e.clientX-r.left;this.pointer.y=e.clientY-r.top;};
  private down=(e:PointerEvent)=>{this.move(e);this.pointer.down=true;this.pointer.pressed=true;};private up=()=>{this.pointer.down=false;this.pointer.released=true;};
