@@ -7,8 +7,8 @@ The editor loads the official SDK before the application entry point in `index.h
 - The runtime waits for `loadData()` before enabling the game and before allowing SDK saves.
 - `firstFrameReady()` is sent after the first rendered frame; `gameReady()` follows once the editor is interactive.
 - SDK saves are validated as well-formed UTF-16 and limited to 3 MiB. The editor caps embedded raw assets at 1.5 MiB before base64 encoding for cloud project saves; larger projects remain available through local project export.
-- The pause callback immediately stops the game loop, input, and audio, then attempts a best-effort cloud save. The SDK's documented 3 MiB save limit is enforced; no undocumented special pause-save limit is imposed.
-- The resume callback re-enables input, resumes audio, and restarts the loop.
+- The pause callback immediately stops the game loop, input, and audio, then attempts a best-effort final flush. Normal cloud saves are limited to 3 MiB; final pause flushes are conservatively limited to 64 KiB.
+- The resume callback re-enables input, resumes audio, and restarts the loop. The exported runtime does not use the Page Visibility API; it relies on the SDK pause/resume callbacks.
 - Audio is initialized from `isAudioEnabled()` and updated through `onAudioEnabledChange()`.
 - Browser local-storage fallback is used only when the SDK is not running in the Playables environment.
 - The standalone game exporter embeds image/audio assets and enforces the 30 MiB individual HTML file limit. CI includes the HTML entry point plus eagerly loaded JavaScript/CSS in its initial-size estimate, enforces the 30 MiB per-file and 250 MiB total limits, checks the 8,000-file ceiling and allowed filename characters, and reports the 15 MiB initial-bundle recommendation.
