@@ -29,7 +29,11 @@ npm run build
 npm run check:bundle
 ```
 
-## Gameplay quickstart\n\nSee [examples/basic-game.ts](./examples/basic-game.ts) for a typed game entry point demonstrating scene creation, player input, physics collision callbacks, and a looping animation track.\n\n## Editor
+## Gameplay quickstart
+
+See [examples/basic-game.ts](./examples/basic-game.ts) for a typed game entry point demonstrating scene creation, player input, physics collision callbacks, and a looping animation track.
+
+## Editor
 
 Create rectangles and circles, edit transforms/physics/render settings, build parent-child hierarchies, import image/audio files, assign images to objects, preview audio, author persistent looping/ping-pong property tracks, save/load portable project JSON, and export a standalone playable HTML file. Imported assets are limited to less than 30 MiB each and 100 MiB total per project.
 
