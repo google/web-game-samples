@@ -251,7 +251,7 @@ async function restoreProject(parsed: { format?: string; version?: number; scene
 }
 
 async function saveCloudProject(): Promise<void> {
-  const project = await SceneExporter.serializeProject(scene, assets);
+  const project = await SceneExporter.serializeProject(scene, assets, 1.5 * 1024 * 1024);
   const data = JSON.stringify(project);
   if (data.length * 2 > 3 * 1024 * 1024) throw new Error("Cloud project save exceeds YouTube's 3 MiB save limit. Use Save Project to keep the full project locally.");
   await playables.saveData(data);
