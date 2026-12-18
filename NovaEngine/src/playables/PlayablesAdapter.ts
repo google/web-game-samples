@@ -2,7 +2,7 @@ export interface PlayablesAdapter {
   initialize(): Promise<void>;
   firstFrameReady(): void;
   gameReady(): void;
-  saveData(data: string, options?: { finalFlush?: boolean }): Promise<void>;
+  saveData(data: string): Promise<void>;
   loadData(): Promise<string | null>;
   onPause(callback: () => void): () => void;
   onResume(callback: () => void): () => void;
@@ -34,7 +34,6 @@ declare global {
 
 const LOCAL_SAVE_KEY = "nova-playables-save";
 const MAX_SAVE_BYTES = 3 * 1024 * 1024;
-const MAX_FINAL_FLUSH_BYTES = 64 * 1024;
 
 function isWellFormedUtf16(value: string): boolean {
   for (let index = 0; index < value.length; index++) {
@@ -72,17 +71,12 @@ export class YouTubePlayablesAdapter implements PlayablesAdapter {
     this.sdk()?.game.gameReady();
   }
 
-  async saveData(data: string, options: { finalFlush?: boolean } = {}): Promise<void> {
+  async saveData(data: string): Promise<void> {
     if (!isWellFormedUtf16(data)) {
       throw new Error("Save data must be a well-formed UTF-16 string.");
     }
     const size = saveByteLength(data);
-    const limit = options.finalFlush ? MAX_FINAL_FLUSH_BYTES : MAX_SAVE_BYTES;
-    if (size > limit) {
-      throw new Error(options.finalFlush
-        ? "Final pause save exceeds YouTube's 64 KiB flush limit."
-        : "Save data exceeds the YouTube Playables 3 MiB limit.");
-    }
+    if (size > MAX_SAVE_BYTES) throw new Error("Save data exceeds the YouTube Playables 3 MiB limit.");
 
     const sdk = this.sdk();
     if (sdk?.IN_PLAYABLES_ENV) {
