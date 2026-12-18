@@ -36,7 +36,7 @@ export class PhysicsWorld {
     for (let i = 0; i < active.length; i++) {
       for (let j = i + 1; j < active.length; j++) {
         const a = active[i], b = active[j];
-        if (a.staticBody && b.staticBody) continue;
+        if ((a.staticBody && b.staticBody) || this.isAncestor(scene, a, b) || this.isAncestor(scene, b, a)) continue;
         const manifold = this.intersect(scene, a, b);
         if (!manifold) continue;
         const collision = { a, b, ...manifold };
@@ -50,7 +50,19 @@ export class PhysicsWorld {
     return collisions;
   }
 
-  private isAncestor(scene: Scene, possibleParent: GameObject, child: GameObject): boolean {\n    let parentId = child.parentId;\n    const visited = new Set<string>();\n    while (parentId) {\n      if (parentId === possibleParent.id) return true;\n      if (visited.has(parentId)) return false;\n      visited.add(parentId);\n      parentId = scene.find(parentId)?.parentId ?? null;\n    }\n    return false;\n  }\n\n  private pairKey(a: GameObject, b: GameObject): string {
+  private isAncestor(scene: Scene, possibleParent: GameObject, child: GameObject): boolean {
+    let parentId = child.parentId;
+    const visited = new Set<string>();
+    while (parentId) {
+      if (parentId === possibleParent.id) return true;
+      if (visited.has(parentId)) return false;
+      visited.add(parentId);
+      parentId = scene.find(parentId)?.parentId ?? null;
+    }
+    return false;
+  }
+
+  private pairKey(a: GameObject, b: GameObject): string {
     return [a.id, b.id].sort().join(":");
   }
 
