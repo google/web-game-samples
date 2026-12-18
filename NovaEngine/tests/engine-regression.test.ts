@@ -123,6 +123,22 @@ describe("PhysicsWorld", () => {
     expect(b.position.x).toBeGreaterThan(15);
   });
 
+  it("keeps oversized objects in the spatial-hash broadphase", () => {
+    const scene = new Scene();
+    const worldBounds = new GameObject("Large static region");
+    worldBounds.width = 10000;
+    worldBounds.height = 10000;
+    const body = new GameObject("Dynamic body");
+    body.staticBody = false;
+    scene.add(worldBounds);
+    scene.add(body);
+    const world = new PhysicsWorld();
+    world.gravityY = 0;
+    world.broadphaseCellSize = 16;
+    expect(world.overlaps(scene)).toEqual([[worldBounds.id, body.id]]);
+    expect(world.step(scene, 1 / 60)).toHaveLength(1);
+  });
+
   it("simulates dynamic children in world space", () => {
     const scene = new Scene();
     const parent = scene.add(new GameObject("Parent"));
