@@ -205,7 +205,7 @@ export class Scene {
         !(item.parentId === null || typeof item.parentId === "string") ||
         typeof item.staticBody !== "boolean" ||
         !requiredNumbers.every(finite) ||
-        (item.opacity !== undefined && (!finite(item.opacity) || item.opacity < 0 || item.opacity > 1)) ||
+        (item.opacity !== undefined && (!finite(item.opacity) || item.opacity < 0 || item.opacity > 1)) ||\n        (item.assetId !== undefined && item.assetId !== null && typeof item.assetId !== "string") ||
         [item.velocityX, item.velocityY, item.accelerationX, item.accelerationY]
           .some(value => value !== undefined && !finite(value)) ||
         !finite(item.mass) || item.mass <= 0 || !finite(item.width) || item.width <= 0 ||
