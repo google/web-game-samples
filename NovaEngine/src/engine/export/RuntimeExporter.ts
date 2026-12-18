@@ -55,7 +55,7 @@ const DATA=${payload}, canvas=document.getElementById("game"), ctx=canvas.getCon
 const loading=document.getElementById("loading"), objects=DATA.scene.objects.map(o=>({...o,vx:o.velocityX||0,vy:o.velocityY||0}));
 const byId=new Map(objects.map(o=>[o.id,o])), images=new Map(), audios=new Map(), keys=new Set();
 const touch={left:false,right:false,jump:false}, sdk=window.ytgame, playable=!!(sdk&&sdk.IN_PLAYABLES_ENV);\nlet audioEnabled=sdk?sdk.system.isAudioEnabled():true;
-const player=byId.get(DATA.config.playerId)||null, fixed=1/60;
+const player=byId.get(DATA.config.playerId)||null, fixed=1/60;\nconst tracks=objects.flatMap(target=>(target.animationTracks||[]).map(track=>({target,track,elapsed:0,forward:true})));
 let paused=false,ready=false,frame=0,last=0,accumulator=0,cloudLoadCompleted=!playable,mouseAxis=0,mouseJump=false;
 for(const asset of DATA.assets){const url="data:"+asset.mimeType+";base64,"+asset.dataBase64;
  if(asset.mimeType.startsWith("image/")){const img=new Image();img.src=url;images.set(asset.id,img);}
@@ -82,6 +82,13 @@ function hit(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(a.circle&&b.circle){const d=Mat
  if(a.circle||b.circle){const q=a.circle?a:b,r=a.circle?b:a,px=clamp(q.x,r.x-r.hw,r.x+r.hw),py=clamp(q.y,r.y-r.hh,r.y+r.hh),vx=q.x-px,vy=q.y-py,d=Math.hypot(vx,vy);
  if(d>=q.r)return null;const nx=d?vx/d:1,ny=d?vy/d:0;return a.circle?{nx:-nx,ny:-ny,p:q.r-d}:{nx,ny,p:q.r-d};}
  const px=a.hw+b.hw-Math.abs(dx),py=a.hh+b.hh-Math.abs(dy);if(px<=0||py<=0)return null;return px<py?{nx:dx>=0?1:-1,ny:0,p:px}:{nx:0,ny:dy>=0?1:-1,p:py};}
+function animate(dt){for(const state of tracks){const t=state.track;state.elapsed+=dt;const delay=t.delay||0;if(state.elapsed<delay)continue;
+ const p=Math.min(1,(state.elapsed-delay)/t.duration),v=t.easing==="easeInOut"?(p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2):p;
+ const from=state.forward?t.from:t.to,to=state.forward?t.to:t.from,value=from+(to-from)*v;
+ if(t.property==="x")state.target.x=value;else if(t.property==="y")state.target.y=value;else if(t.property==="rotation")state.target.rotation=value;
+ else if(t.property==="scaleX")state.target.scaleX=value;else if(t.property==="scaleY")state.target.scaleY=value;else if(t.property==="opacity")state.target.opacity=clamp(value,0,1);
+ if(p>=1){if(!t.loop)state.done=true;else{if(t.pingPong)state.forward=!state.forward;else state.forward=true;state.elapsed=delay;}}}
+ for(let i=tracks.length-1;i>=0;i--)if(tracks[i].done)tracks.splice(i,1);}
 function simulate(dt){if(player&&!player.staticBody){const h=clamp((keys.has("ArrowRight")||keys.has("KeyD")||touch.right?1:0)-(keys.has("ArrowLeft")||keys.has("KeyA")||touch.left?1:0)+mouseAxis,-1,1);player.vx=h*DATA.config.moveSpeed;
  if((keys.has("Space")||keys.has("ArrowUp")||keys.has("KeyW")||touch.jump||mouseJump)&&Math.abs(player.vy)<30)player.vy=-DATA.config.jumpSpeed;mouseJump=false;}
  for(const o of objects){if(o.staticBody||!o.visible)continue;const t=world(o);setWorldPosition(o,t.x+o.vx*dt+(o.accelerationX||0)*dt*dt/2,t.y+o.vy*dt+(DATA.config.gravityY+(o.accelerationY||0))*dt*dt/2);o.vx+=(o.accelerationX||0)*dt;o.vy+=(DATA.config.gravityY+(o.accelerationY||0))*dt;}
@@ -91,13 +98,13 @@ function simulate(dt){if(player&&!player.staticBody){const h=clamp((keys.has("Ar
  const m=hit(bounds(a),bounds(b));if(!m)continue;const ia=a.staticBody?0:1/Math.max(.01,a.mass),ib=b.staticBody?0:1/Math.max(.01,b.mass),sum=ia+ib;if(!sum)continue;
  const correction=Math.max(m.p-.01,0)*.8/sum;if(ia){const t=world(a);setWorldPosition(a,t.x-m.nx*correction*ia,t.y-m.ny*correction*ia);}if(ib){const t=world(b);setWorldPosition(b,t.x+m.nx*correction*ib,t.y+m.ny*correction*ib);}
  const relative=(b.vx-a.vx)*m.nx+(b.vy-a.vy)*m.ny;if(relative<0){const impulse=-(1+Math.min(a.restitution,b.restitution))*relative/sum;if(ia){a.vx-=impulse*ia*m.nx;a.vy-=impulse*ia*m.ny;}if(ib){b.vx+=impulse*ib*m.nx;b.vy+=impulse*ib*m.ny;}}}}
-function save(){const data=JSON.stringify({version:1,objects:objects.map(o=>({id:o.id,x:o.x,y:o.y,vx:o.vx,vy:o.vy}))});if(data.length*2>3*1024*1024)return Promise.reject(Error("Save data exceeds 3 MiB."));
+function save(){const data=JSON.stringify({version:1,objects:objects.map(o=>({id:o.id,x:o.x,y:o.y,vx:o.vx,vy:o.vy})),animations:tracks.map((s,index)=>({index,elapsed:s.elapsed,forward:s.forward}))});if(data.length*2>3*1024*1024)return Promise.reject(Error("Save data exceeds 3 MiB."));
  if(playable){if(!cloudLoadCompleted)return Promise.reject(Error("Cloud save is unavailable because loadData() did not complete."));return sdk.game.saveData(data);}try{localStorage.setItem("nova-runtime-save",data);return Promise.resolve();}catch(e){return Promise.reject(e);}}
-function restore(data){if(!data)return;try{const state=JSON.parse(data);if(state.version!==1||!Array.isArray(state.objects))return;for(const s of state.objects){const o=byId.get(s.id);if(!o)continue;for(const k of ["x","y","vx","vy"])if(Number.isFinite(s[k]))o[k]=s[k];}}catch(e){console.warn("Ignoring invalid saved state",e);}}
+function restore(data){if(!data)return;try{const state=JSON.parse(data);if(state.version!==1||!Array.isArray(state.objects))return;for(const s of state.objects){const o=byId.get(s.id);if(!o)continue;for(const k of ["x","y","vx","vy"])if(Number.isFinite(s[k]))o[k]=s[k];}if(Array.isArray(state.animations))for(const saved of state.animations){const active=tracks[saved.index];if(active){if(Number.isFinite(saved.elapsed))active.elapsed=Math.max(0,saved.elapsed);if(typeof saved.forward==="boolean")active.forward=saved.forward;}}}catch(e){console.warn("Ignoring invalid saved state",e);}}
 function stopAudio(){for(const a of audios.values()){a.pause();a.currentTime=0;}}
 function pause(){if(paused)return;paused=true;cancelAnimationFrame(frame);keys.clear();touch.left=touch.right=touch.jump=false;stopAudio();void save().catch(e=>console.warn("Pause save failed",e));}
 function start(){if(!paused&&frame)return;paused=false;last=performance.now();accumulator=0;frame=requestAnimationFrame(loop);}
-function loop(now){if(paused)return;const dt=Math.min((now-last)/1000,.1);last=now;accumulator+=dt;while(accumulator>=fixed){simulate(fixed);accumulator-=fixed;}render();
+function loop(now){if(paused)return;const dt=Math.min((now-last)/1000,.1);last=now;accumulator+=dt;while(accumulator>=fixed){simulate(fixed);animate(fixed);accumulator-=fixed;}render();
  if(!ready){ready=true;if(sdk){sdk.game.firstFrameReady();sdk.game.gameReady();}loading.remove();}frame=requestAnimationFrame(loop);}
 function setAudio(enabled){audioEnabled=enabled;if(!enabled)stopAudio();}
 window.addEventListener("keydown",e=>{if(!paused)keys.add(e.code);});window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
