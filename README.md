@@ -12,6 +12,10 @@ YouTube Playables SDK is a web SDK for connecting web games with the YouTube env
 
 For additional information, visit the [YouTube Playables developer documentation](https://developers.google.com/youtube/gaming/playables).
 
+## Experimental engine sample
+
+This fork includes an experimental TypeScript + Canvas 2D engine/editor prototype in [NovaEngine](./NovaEngine/). It is a learning/sample project and is not yet integrated with the official Playables SDK.
+
 ## Community
 
 Join the [YouTube Discord server](https://discord.gg/eEFBtMswKT) to discuss with our Playables community.
@@ -22,4 +26,4 @@ We welcome contributions from the community! Whether it's bug reports, feature r
 
 ## License
 
-This project is licensed under the Apache 2.0 License. View the **[LICENSE](LICENSE)** file for details.
+This project is licensed under the Apache 2.0 License. View the [LICENSE](LICENSE) file for details.

@@ -1,0 +1,46 @@
+name: Nova Engine CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/nova-engine-v0.2
+    paths:
+      - "NovaEngine/**"
+      - ".github/workflows/nova-engine-ci.yml"
+  pull_request:
+    paths:
+      - "NovaEngine/**"
+
+# The build only reads source files; do not grant write access to the token.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: NovaEngine
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Dependency security audit
+        run: npm audit --audit-level=moderate
+      - name: Type-check
+        run: npm run typecheck
+      - name: Regression tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Check Playables bundle limits
+        run: npm run check:bundle
