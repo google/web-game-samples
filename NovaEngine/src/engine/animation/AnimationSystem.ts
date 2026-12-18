@@ -62,7 +62,7 @@ export class AnimationSystem {
   }
 
   addTrack(target: GameObject, track: AnimationTrack): void {
-    if (!Number.isFinite(track.from) || !Number.isFinite(track.to) ||
+    if (!["x", "y", "rotation", "scaleX", "scaleY", "opacity"].includes(track.property) ||\n        (track.easing !== undefined && track.easing !== "linear" && track.easing !== "easeInOut") ||\n        (track.loop !== undefined && typeof track.loop !== "boolean") ||\n        (track.pingPong !== undefined && typeof track.pingPong !== "boolean") ||\n        !Number.isFinite(track.from) || !Number.isFinite(track.to) ||
         !Number.isFinite(track.duration) || track.duration <= 0 ||
         (track.delay !== undefined && (!Number.isFinite(track.delay) || track.delay < 0))) {
       throw new Error("Animation track values and duration must be finite; duration must be positive.");
