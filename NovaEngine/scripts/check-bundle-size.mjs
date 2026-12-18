@@ -47,6 +47,12 @@ const entryPaths = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:js|css))["']/
   .map(match => resolve(distRoot, match[1].replace(/^\.\//, "").replace(/^\//, "")))
   .filter(path => sizes.has(path));
 if (!entryPaths.length) throw new Error("Could not identify initial JavaScript/CSS assets in dist/index.html.");
+const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(match => match[1]);
+const invalidReferences = references.filter(reference =>
+  reference.startsWith("/") ||
+  (/^https?:\\/\\//.test(reference) && reference !== "https://www.youtube.com/game_api/v1")
+);
+if (invalidReferences.length) throw new Error("Playables bundle contains non-relative or unsupported external references: " + invalidReferences.join(", "));
 
 const initial = new Set();
 const queue = [...entryPaths];
@@ -63,10 +69,11 @@ while (queue.length) {
   }
 }
 const initialBytes = [...initial].reduce((sum, file) => sum + (sizes.get(file) ?? 0), 0);
+if (initialBytes >= maxFileBytes) throw new Error("Initial Playables bundle must be under 30 MiB: " + format(initialBytes));
 
 console.log("Playables bundle size report");
 console.log("Initial JS/CSS estimate: " + format(initialBytes) + (initialBytes >= recommendedInitialBytes ? " (above 15 MiB recommendation)" : ""));
 console.log("Total dist/: " + format(totalBytes));
 console.log("Largest individual file: " + format(Math.max(...sizes.values())));
 console.log("Files checked: " + sizes.size);
-console.log("Mandatory limits: each file < 30 MiB; total < 250 MiB.");
+console.log("Mandatory limits: initial bundle < 30 MiB; each file < 30 MiB; total < 250 MiB; files <= 8,000.");
