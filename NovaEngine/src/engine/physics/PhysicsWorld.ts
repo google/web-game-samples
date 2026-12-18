@@ -250,7 +250,7 @@ export class PhysicsWorld {
 
   overlaps(scene: Scene): Array<[string, string]> {
     const hits: Array<[string, string]> = [];
-    const active = scene.objects.filter(object => object.visible);
+    const active = scene.objects.filter(object => this.isEffectivelyVisible(scene, object));
     for (const [a, b] of this.candidatePairs(scene, active)) {
       if (!this.isAncestor(scene, a, b) && !this.isAncestor(scene, b, a) && this.intersect(scene, a, b)) {
         hits.push([a.id, b.id]);
