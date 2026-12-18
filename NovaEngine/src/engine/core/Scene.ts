@@ -73,7 +73,20 @@ export class Scene {
       visited.add(parent);
       parent = this.find(parent)?.parentId ?? null;
     }
+    const world = preserveWorldTransform ? this.getWorldTransform(childId) : null;
+    const parentWorld = parentId ? this.getWorldTransform(parentId) : null;
+    if (world && parentWorld && (Math.abs(parentWorld.scaleX) < 1e-8 || Math.abs(parentWorld.scaleY) < 1e-8)) {
+      throw new Error("Cannot reparent beneath a zero-scale parent.");
+    }
     child.parentId = parentId;
+    if (world) {
+      child.rotation = world.rotation - (parentWorld?.rotation ?? 0);
+      child.scale.set(
+        world.scaleX / (parentWorld?.scaleX ?? 1),
+        world.scaleY / (parentWorld?.scaleY ?? 1),
+      );
+      this.setWorldPosition(childId, world.x, world.y);
+    }
   }
 
 
