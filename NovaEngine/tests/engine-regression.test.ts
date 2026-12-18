@@ -3,6 +3,7 @@ import { GameObject } from "../src/engine/core/GameObject";
 import { Scene } from "../src/engine/core/Scene";
 import { PhysicsWorld } from "../src/engine/physics/PhysicsWorld";
 import { AnimationSystem } from "../src/engine/animation/AnimationSystem";
+import { AssetManager } from "../src/engine/assets/AssetManager";
 
 describe("Scene graph", () => {
   it("round-trips object transforms and parent relationships", () => {
@@ -173,5 +174,29 @@ describe("AnimationSystem", () => {
     animations.update(1);
     expect(object.position.x).toBeCloseTo(20);
     expect(() => animations.tween(object, "y", 10, 0)).toThrow();
+  });
+});
+
+describe("AssetManager", () => {
+  it("round-trips image and audio file data in a project manifest", async () => {
+    const assets = new AssetManager();
+    const image = assets.importFile(new File([new Uint8Array([1, 2, 3])], "sprite.png", { type: "image/png" }));
+    const audio = assets.importFile(new File([new Uint8Array([4, 5, 6])], "sound.mp3", { type: "audio/mpeg" }));
+    const manifest = await assets.serialize();
+
+    const restored = new AssetManager();
+    restored.restore(manifest);
+    expect(restored.get(image.id)?.name).toBe("sprite.png");
+    expect(restored.get(audio.id)?.kind).toBe("audio");
+    expect(new Uint8Array(await restored.get(image.id)!.file.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    assets.destroy();
+    restored.destroy();
+  });
+
+  it("rejects unsupported and empty assets", () => {
+    const assets = new AssetManager();
+    expect(() => assets.importFile(new File([], "empty.png", { type: "image/png" }))).toThrow();
+    expect(() => assets.importFile(new File(["x"], "script.js", { type: "text/javascript" }))).toThrow();
+    assets.destroy();
   });
 });
