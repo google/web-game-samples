@@ -63,7 +63,7 @@ for(const asset of DATA.assets){const url="data:"+asset.mimeType+";base64,"+asse
  if(asset.mimeType.startsWith("image/")){const img=new Image();img.src=url;images.set(asset.id,img);}
  else if(asset.mimeType.startsWith("audio/")){const audio=new Audio(url);audio.preload="auto";audios.set(asset.id,audio);}}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,innerWidth*dpr);canvas.height=Math.max(1,innerHeight*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+function resize(){if(paused)return;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,innerWidth*dpr);canvas.height=Math.max(1,innerHeight*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
 function world(o,seen=new Set()){if(seen.has(o.id))throw Error("Hierarchy cycle");seen.add(o.id);const p=o.parentId?byId.get(o.parentId):null;if(!p){seen.delete(o.id);return{x:o.x,y:o.y,sx:o.scaleX,sy:o.scaleY,r:o.rotation};}
  const t=world(p,seen),a=t.r*Math.PI/180,ox=o.x*t.sx,oy=o.y*t.sy;seen.delete(o.id);
  return{x:t.x+ox*Math.cos(a)-oy*Math.sin(a),y:t.y+ox*Math.sin(a)+oy*Math.cos(a),sx:t.sx*o.scaleX,sy:t.sy*o.scaleY,r:t.r+o.rotation};}
@@ -113,18 +113,18 @@ function save(){const data=JSON.stringify({version:1,objects:objects.map(o=>({id
 function restore(data){if(!data)return;try{const state=JSON.parse(data);if(state.version!==1||!Array.isArray(state.objects))return;for(const s of state.objects){const o=byId.get(s.id);if(!o)continue;for(const k of ["x","y","vx","vy"])if(Number.isFinite(s[k]))o[k]=s[k];}if(Array.isArray(state.animations))for(const saved of state.animations){const active=tracks.find(item=>item.target.id===saved.objectId&&item.trackIndex===saved.trackIndex);if(active){if(Number.isFinite(saved.elapsed))active.elapsed=Math.max(0,saved.elapsed);if(typeof saved.forward==="boolean")active.forward=saved.forward;if(typeof saved.done==="boolean")active.done=saved.done;}}}catch(e){console.warn("Ignoring invalid saved state",e);}}
 function stopAudio(){for(const a of audios.values()){a.pause();a.currentTime=0;}}
 function pause(){if(paused)return;paused=true;cancelAnimationFrame(frame);frame=0;keys.clear();touch.left=touch.right=touch.jump=false;mouseAxis=0;mouseJump=false;stopAudio();void save().catch(e=>console.warn("Pause save failed",e));}
-function start(){if(sdkPaused||(!paused&&frame))return;paused=false;last=performance.now();accumulator=0;frame=requestAnimationFrame(loop);}
+function start(){if(sdkPaused||(!paused&&frame))return;paused=false;resize();last=performance.now();accumulator=0;frame=requestAnimationFrame(loop);}
 function loop(now){if(paused)return;const dt=Math.min((now-last)/1000,.1);last=now;accumulator+=dt;while(accumulator>=fixed){simulate(fixed);animate(fixed);accumulator-=fixed;}render();
  if(!ready){ready=true;loading.remove();if(sdk){sdk.game.firstFrameReady();sdk.game.gameReady();}}frame=requestAnimationFrame(loop);}
 function setAudio(enabled){audioEnabled=enabled;if(!enabled)stopAudio();}
 window.addEventListener("keydown",e=>{if(!paused)keys.add(e.code);});window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
 for(const [id,key] of [["left","left"],["right","right"],["jump","jump"]]){const button=document.getElementById(id);button.addEventListener("pointerdown",e=>{e.preventDefault();if(paused)return;touch[key]=true;button.setPointerCapture(e.pointerId);});
  button.addEventListener("pointerup",()=>touch[key]=false);button.addEventListener("pointercancel",()=>touch[key]=false);button.addEventListener("lostpointercapture",()=>touch[key]=false);}
-canvas.addEventListener("pointermove",event=>{if(event.pointerType==="mouse"){const rect=canvas.getBoundingClientRect();mouseAxis=clamp((event.clientX-rect.left-rect.width/2)/(rect.width/2),-1,1);}});\ncanvas.addEventListener("pointerdown",async event=>{if(paused)return;canvas.focus();if(event.pointerType==="mouse")mouseJump=true;if(audioEnabled){const audio=audios.values().next().value;if(audio){try{audio.currentTime=0;await audio.play();}catch(e){console.warn("Audio playback unavailable",e);}}}});\ncanvas.addEventListener("pointerleave",()=>mouseAxis=0);window.addEventListener("resize",resize);resize();
+canvas.addEventListener("pointermove",event=>{if(paused)return;if(event.pointerType==="mouse"){const rect=canvas.getBoundingClientRect();mouseAxis=clamp((event.clientX-rect.left-rect.width/2)/(rect.width/2),-1,1);}});\ncanvas.addEventListener("pointerdown",async event=>{if(paused)return;canvas.focus();if(event.pointerType==="mouse")mouseJump=true;if(audioEnabled){const audio=audios.values().next().value;if(audio){try{audio.currentTime=0;await audio.play();}catch(e){console.warn("Audio playback unavailable",e);}}}});\ncanvas.addEventListener("pointerleave",()=>mouseAxis=0);window.addEventListener("resize",resize);resize();
 async function initialize(){let data=null;if(playable){try{data=await sdk.game.loadData();cloudLoadCompleted=true;}catch(e){cloudLoadCompleted=false;console.warn("Cloud load failed; starting new game. Cloud saving is disabled for this session.",e);}}
  else{try{data=localStorage.getItem("nova-runtime-save");}catch(e){console.warn("Local save unavailable",e);}}restore(data);
  await Promise.all([...images.values()].map(image=>image.decode().catch(error=>console.warn("Image asset could not be decoded",error))));
- document.addEventListener("visibilitychange",()=>{if(document.hidden)pause();else if(!playable&&paused)start();});\n if(sdk){sdk.system.onAudioEnabledChange(setAudio);setAudio(sdk.system.isAudioEnabled());}
+ if(sdk){sdk.system.onAudioEnabledChange(setAudio);setAudio(sdk.system.isAudioEnabled());}
  paused=true;start();}
 if(sdk){sdk.system.onPause(()=>{sdkPaused=true;pause();});sdk.system.onResume(()=>{sdkPaused=false;setAudio(sdk.system.isAudioEnabled());if(paused)start();});}\ninitialize().catch(e=>{console.error(e);loading.textContent="Unable to start game. Please reload.";});
 })();
