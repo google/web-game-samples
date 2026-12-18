@@ -53,7 +53,9 @@ const game = new NovaGame(canvas, scene);
 game.physics.gravityY = 900;
 let assets = new AssetManager();
 const playables = new YouTubePlayablesAdapter();
-let selectedId: string | null = player.id;\nlet sdkPaused = false;\nlet editorInitialized = false;
+let selectedId: string | null = player.id;
+let sdkPaused = false;
+let editorInitialized = false;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -302,14 +304,16 @@ loadInput?.addEventListener("change", async event => {
 
 game.onFirstFrame = () => { playables.firstFrameReady(); playables.gameReady(); };
 playables.onPause(() => {
+  sdkPaused = true;
   game.stop();
   game.audio.stopAll();
   void game.audio.suspend();
   void saveCloudProject().catch(error => console.warn("[Nova] Pause save failed.", error));
 });
 playables.onResume(() => {
+  sdkPaused = false;
   if (playables.isAudioEnabled()) void game.audio.resume();
-  game.start();
+  if (editorInitialized) game.start();
 });
 playables.onAudioEnabledChange(enabled => {
   game.audio.setMuted(!enabled);
