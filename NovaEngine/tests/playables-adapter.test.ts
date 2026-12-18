@@ -67,6 +67,7 @@ describe("YouTubePlayablesAdapter", () => {
     const adapter = new YouTubePlayablesAdapter();
     await adapter.initialize();
     await expect(adapter.saveData("too early")).rejects.toThrow(/loadData/);
+    await adapter.loadData();
     adapter.firstFrameReady();
     adapter.gameReady();
     await adapter.saveData("cloud-save");
