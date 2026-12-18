@@ -33,10 +33,10 @@ export class RuntimeExporter {
       },
     });
 
-    return \`<!doctype html>
+    return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#171c28"><title>\${title}</title>
+<meta name="theme-color" content="#171c28"><title>${title}</title>
 <script src="https://www.youtube.com/game_api/v1"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171c28;overscroll-behavior:none}
@@ -51,7 +51,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
 <script>
 "use strict";
 (() => {
-const DATA=\${payload}, canvas=document.getElementById("game"), ctx=canvas.getContext("2d",{alpha:false});
+const DATA=${payload}, canvas=document.getElementById("game"), ctx=canvas.getContext("2d",{alpha:false});
 const loading=document.getElementById("loading"), objects=DATA.scene.objects.map(o=>({...o,vx:o.velocityX||0,vy:o.velocityY||0}));
 const byId=new Map(objects.map(o=>[o.id,o])), images=new Map(), audios=new Map(), keys=new Set();
 const touch={left:false,right:false,jump:false}, sdk=window.ytgame, playable=!!(sdk&&sdk.IN_PLAYABLES_ENV);\nlet audioEnabled=sdk?sdk.system.isAudioEnabled():true;
@@ -110,7 +110,7 @@ async function initialize(){let data=null;if(playable){try{data=await sdk.game.l
  paused=true;start();}
 initialize().catch(e=>{console.error(e);loading.textContent="Unable to start game. Please reload.";});
 })();
-</script></body></html>\`;
+</script></body></html>`;
   }
 
   static async download(scene: Scene, assets: AssetManager, options: StandaloneExportOptions = {}, filename = "nova-playable.html"): Promise<void> {
