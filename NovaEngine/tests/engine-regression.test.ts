@@ -318,6 +318,7 @@ describe("Standalone runtime export", () => {
     expect(html.indexOf("loading.remove()")).toBeLessThan(html.indexOf("sdk.game.gameReady()"));
     expect(html.indexOf("sdk.game.firstFrameReady()")).toBeLessThan(html.indexOf("sdk.game.gameReady()"));
     expect(html).toContain("onPause");
+    expect(html).not.toContain("visibilitychange");
     expect(html).toContain("onResume");
     expect(html).toContain("requestAnimationFrame");
     expect(html).toContain("nova-runtime-save");
