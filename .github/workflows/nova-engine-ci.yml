@@ -1,0 +1,29 @@
+name: Nova Engine CI
+
+on:
+  push:
+    branches:
+      - feature/nova-engine-v0.2
+    paths:
+      - "NovaEngine/**"
+      - ".github/workflows/nova-engine-ci.yml"
+  pull_request:
+    paths:
+      - "NovaEngine/**"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: NovaEngine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: NovaEngine/package.json
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
