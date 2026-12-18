@@ -53,7 +53,9 @@ describe("PhysicsWorld", () => {
     const world = new PhysicsWorld();
     world.gravityY = 0;
 
-    scene.add(a);\n    scene.add(b);\n    const collisions = world.step(scene, 1 / 60);
+    scene.add(a);
+    scene.add(b);
+    const collisions = world.step(scene, 1 / 60);
     expect(collisions).toHaveLength(1);
     expect(a.position.x).toBeLessThan(0);
     expect(b.position.x).toBeGreaterThan(15);
