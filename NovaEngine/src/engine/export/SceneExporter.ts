@@ -1,2 +1,92 @@
-import {Scene} from "../core/Scene";
-export class SceneExporter{static downloadScene(scene:Scene,filename="nova-scene.json"):void{this.download(new Blob([scene.serialize()],{type:"application/json"}),filename);}static downloadHtmlPreview(scene:Scene,filename="nova-game.html"):void{const json=JSON.stringify(JSON.parse(scene.serialize()));const html=`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Nova Game</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171c28}canvas{display:block;width:100%;height:100%;touch-action:none}</style></head><body><canvas id="game"></canvas><script>const scene=${json};const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');function resize(){const d=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*d;canvas.height=innerHeight*d;ctx.setTransform(d,0,0,d,0,0)}addEventListener('resize',resize);resize();function draw(){ctx.fillStyle='#171c28';ctx.fillRect(0,0,innerWidth,innerHeight);ctx.save();ctx.translate(innerWidth/2,innerHeight/2);for(const o of scene.objects){if(!o.visible)continue;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rotation*Math.PI/180);ctx.scale(o.scaleX,o.scaleY);ctx.fillStyle=o.color;if(o.shape==='circle'){ctx.beginPath();ctx.arc(0,0,o.radius,0,Math.PI*2);ctx.fill()}else ctx.fillRect(-o.width/2,-o.height/2,o.width,o.height);ctx.restore()}ctx.restore();requestAnimationFrame(draw)}draw();<\/script></body></html>`;this.download(new Blob([html],{type:"text/html"}),filename);}private static download(blob:Blob,name:string):void{const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}}
+import { Scene } from "../core/Scene";
+
+export class SceneExporter {
+  static downloadScene(scene: Scene, filename = "nova-scene.json"): void {
+    this.download(new Blob([scene.serialize()], { type: "application/json" }), filename);
+  }
+
+  static downloadHtmlPreview(scene: Scene, filename = "nova-game.html"): void {
+    // Escape HTML-significant characters before embedding JSON in an inline script.
+    const json = JSON.stringify(JSON.parse(scene.serialize()))
+      .replace(/</g, "\\u003c")
+      .replace(/>/g, "\\u003e")
+      .replace(/&/g, "\\u0026")
+      .replace(/\u2028/g, "\\u2028")
+      .replace(/\u2029/g, "\\u2029");
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Nova Game Preview</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171c28}canvas{display:block;width:100%;height:100%;touch-action:none}</style>
+</head>
+<body>
+<canvas id="game" aria-label="Game preview"></canvas>
+<script>
+"use strict";
+const scene = ${json};
+const canvas = document.getElementById("game");
+const context = canvas.getContext("2d");
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(innerWidth * dpr));
+  canvas.height = Math.max(1, Math.floor(innerHeight * dpr));
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize);
+resize();
+const children = new Map();
+for (const object of scene.objects) {
+  const parent = object.parentId && scene.objects.some(item => item.id === object.parentId) ? object.parentId : null;
+  if (!children.has(parent)) children.set(parent, []);
+  children.get(parent).push(object);
+}
+for (const siblings of children.values()) siblings.sort((a, b) => (a.layer || 0) - (b.layer || 0));
+function drawObject(object, visited) {
+  if (visited.has(object.id) || !object.visible) return;
+  visited.add(object.id);
+  context.save();
+  context.globalAlpha *= Math.max(0, Math.min(1, object.opacity ?? 1));
+  context.translate(object.x, object.y);
+  context.rotate(object.rotation * Math.PI / 180);
+  context.scale(object.scaleX, object.scaleY);
+  context.fillStyle = object.color;
+  if (object.shape === "circle") {
+    context.beginPath();
+    context.arc(0, 0, object.radius, 0, Math.PI * 2);
+    context.fill();
+  } else {
+    context.fillRect(-object.width / 2, -object.height / 2, object.width, object.height);
+  }
+  for (const child of children.get(object.id) || []) drawObject(child, visited);
+  context.restore();
+}
+function render() {
+  context.clearRect(0, 0, innerWidth, innerHeight);
+  context.fillStyle = "#171c28";
+  context.fillRect(0, 0, innerWidth, innerHeight);
+  context.save();
+  context.translate(innerWidth / 2, innerHeight / 2);
+  const visited = new Set();
+  for (const root of children.get(null) || []) drawObject(root, visited);
+  for (const object of scene.objects) if (!visited.has(object.id)) drawObject(object, visited);
+  context.restore();
+  requestAnimationFrame(render);
+}
+render();
+</script>
+</body>
+</html>`;
+    this.download(new Blob([html], { type: "text/html" }), filename);
+  }
+
+  private static download(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
