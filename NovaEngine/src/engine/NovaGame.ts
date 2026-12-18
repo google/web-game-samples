@@ -53,7 +53,6 @@ export class NovaGame {
     this.accumulator = 0;
     this.input.pause();
     this.audio.stopAll();
-    void this.audio.suspend();
   }
 
   setScene(scene: Scene): void { this.activeScene = scene; this.animations.clear(); this.animations.startScene(scene); this.animationTracksStarted = true; }
