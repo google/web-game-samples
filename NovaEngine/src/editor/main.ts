@@ -250,11 +250,11 @@ async function restoreProject(parsed: { format?: string; version?: number; scene
   selectedId = scene.objects[0]?.id ?? null;
 }
 
-async function saveCloudProject(): Promise<void> {
-  const project = await SceneExporter.serializeProject(scene, assets, 1.5 * 1024 * 1024);
+async function saveCloudProject(finalFlush = false): Promise<void> {
+  const project = await SceneExporter.serializeProject(scene, assets, finalFlush ? 24 * 1024 : 1.5 * 1024 * 1024);
   const data = JSON.stringify(project);
   if (data.length * 2 > 3 * 1024 * 1024) throw new Error("Cloud project save exceeds YouTube's 3 MiB save limit. Use Save Project to keep the full project locally.");
-  await playables.saveData(data);
+  await playables.saveData(data, { finalFlush });
 }
 
 document.querySelector("#add-rect")?.addEventListener("click", () => addObject("rect"));
@@ -309,7 +309,7 @@ playables.onPause(() => {
   game.stop();
   game.audio.stopAll();
   void game.audio.suspend();
-  void saveCloudProject().catch(error => console.warn("[Nova] Pause save failed.", error));
+  void saveCloudProject(true).catch(error => console.warn("[Nova] Final pause save failed or exceeded the 64 KiB flush limit.", error));
 });
 playables.onResume(() => {
   sdkPaused = false;
