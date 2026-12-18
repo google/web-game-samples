@@ -1,6 +1,7 @@
 name: Nova Engine CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/nova-engine-v0.2
