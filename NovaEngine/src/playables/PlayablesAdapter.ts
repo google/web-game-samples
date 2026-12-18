@@ -53,7 +53,7 @@ export class YouTubePlayablesAdapter implements PlayablesAdapter {
   }
 
   async saveData(data: string): Promise<void> {
-    if (data.length > MAX_SAVE_LENGTH) {
+    if (new TextEncoder().encode(data).byteLength > MAX_SAVE_LENGTH) {
       throw new Error("Save data exceeds the YouTube Playables 3 MiB limit.");
     }
     const sdk = this.sdk();
