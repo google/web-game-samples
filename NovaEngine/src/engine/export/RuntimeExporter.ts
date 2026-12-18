@@ -11,7 +11,7 @@ export interface StandaloneExportOptions {
   background?: string;
 }
 
-const safeJson = (value: unknown): string => JSON.stringify(value)
+const safeJson = (value: unknown): string => JSON.stringify(value)!
   .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026")
   .replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
@@ -20,7 +20,7 @@ export class RuntimeExporter {
   static async createHtml(scene: Scene, assets: AssetManager, options: StandaloneExportOptions = {}): Promise<string> {
     const project = await SceneExporter.serializeProject(scene, assets);
     const title = (options.title || scene.name || "Nova Game").slice(0, 80)
-      .replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]!);
+      .replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" } as Record<string, string>)[c]!);
     const payload = safeJson({
       scene: project.scene,
       assets: project.assets,
