@@ -10,9 +10,9 @@ TypeScript-first 2D Canvas HTML5 engine and browser editor. This repository cont
 - Fixed-step simulation, gravity, shape-aware circle/circle and circle/rectangle collision checks, rectangle AABB checks, basic impulse response, world-space integration for parented bodies, and hierarchy self-collision filtering.
 - Keyboard and pointer input with pressed/released frame states.
 - Tween animation system and Web Audio manager.
-- Image/audio file import primitives and image assignment in the editor.
+- Image/audio import with validation, asset removal, image assignment, audio preview, and portable project JSON manifests containing embedded binary asset data.
 - YouTube Playables adapter for readiness, pause/resume, audio settings, and cloud save.
-- Scene JSON and standalone HTML **visual preview** export.
+- Portable project JSON export/import and standalone HTML **visual preview** export with embedded image sprites.
 - Vitest regression tests for scene graph invariants and core collision cases.
 
 ## Run and validate
@@ -40,7 +40,7 @@ The SDK script is loaded before game code. The adapter uses the Playables SDK wh
 - Physics is intentionally 2D and basic: rectangle contacts use axis-aligned bounds; rotated-rectangle/polygon SAT, joints, continuous collision detection, friction, and a broad-phase spatial index are not implemented.
 - Parent transforms are inherited by rendering and exposed through world-transform helpers; the editor supports selecting a parent, but not drag-and-drop hierarchy management. Rotated rectangles still use conservative AABB collision bounds, and nested non-uniform scaling plus rotation cannot represent shear.
 - Animation currently provides tweens, not a full sprite-sheet/timeline editor.
-- Asset import is a browser-session workflow with image assignment and audio preview; project manifests, persistent binary asset storage, asset packing, and export-time binary asset embedding are not complete.
+- Project manifests embed imported image/audio bytes in a portable JSON file, but assets are not stored in a persistent project database and are not packed or compressed. The HTML preview embeds image sprites only; it does not package audio assets.
 - The HTML exporter is a static scene visual preview. It does not bundle the engine runtime, physics, input, animation, audio, or imported image binaries into a distributable game.
 - Playables SDK lifecycle and cloud-save calls require validation in the official runtime and test suite. No certification or acceptance is claimed.
 
