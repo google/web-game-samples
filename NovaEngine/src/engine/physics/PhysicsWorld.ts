@@ -14,6 +14,7 @@ interface Bounds { left: number; right: number; top: number; bottom: number; }
 
 export class PhysicsWorld {
   gravityY = 900;
+  broadphaseCellSize = 128;
   onCollision?: (collision: Collision) => void;
   private previous = new Set<string>();
 
@@ -33,21 +34,73 @@ export class PhysicsWorld {
 
     const collisions: Collision[] = [];
     const active = scene.objects.filter(object => object.visible);
-    for (let i = 0; i < active.length; i++) {
-      for (let j = i + 1; j < active.length; j++) {
-        const a = active[i], b = active[j];
-        if ((a.staticBody && b.staticBody) || this.isAncestor(scene, a, b) || this.isAncestor(scene, b, a)) continue;
-        const manifold = this.intersect(scene, a, b);
-        if (!manifold) continue;
-        const collision = { a, b, ...manifold };
-        collisions.push(collision);
-        this.resolve(scene, a, b, manifold);
-        const key = this.pairKey(a, b);
-        if (!this.previous.has(key)) this.onCollision?.(collision);
-      }
+    for (const [a, b] of this.candidatePairs(scene, active)) {
+      if ((a.staticBody && b.staticBody) || this.isAncestor(scene, a, b) || this.isAncestor(scene, b, a)) continue;
+      const manifold = this.intersect(scene, a, b);
+      if (!manifold) continue;
+      const collision = { a, b, ...manifold };
+      collisions.push(collision);
+      this.resolve(scene, a, b, manifold);
+      const key = this.pairKey(a, b);
+      if (!this.previous.has(key)) this.onCollision?.(collision);
     }
     this.previous = new Set(collisions.map(({ a, b }) => this.pairKey(a, b)));
     return collisions;
+  }
+
+  private candidatePairs(scene: Scene, active: GameObject[]): Array<[GameObject, GameObject]> {
+    const cellSize = Number.isFinite(this.broadphaseCellSize) && this.broadphaseCellSize > 0
+      ? this.broadphaseCellSize
+      : 128;
+    const grid = new Map<string, GameObject[]>();
+    const oversized: GameObject[] = [];
+    const pairs = new Map<string, [GameObject, GameObject]>();
+    const indices = new Map(active.map((object, index) => [object.id, index]));
+
+    const addPair = (a: GameObject, b: GameObject): void => {
+      if (a === b) return;
+      const pair: [GameObject, GameObject] = indices.get(a.id)! < indices.get(b.id)!
+        ? [a, b]
+        : [b, a];
+      pairs.set(this.pairKey(pair[0], pair[1]), pair);
+    };
+
+    for (const object of active) {
+      const world = scene.getWorldTransform(object.id);
+      let bounds: Bounds;
+      if (object.shape === "circle") {
+        const radius = object.radius * Math.max(Math.abs(world.scaleX), Math.abs(world.scaleY));
+        bounds = { left: world.x - radius, right: world.x + radius, top: world.y - radius, bottom: world.y + radius };
+      } else {
+        bounds = this.bounds(scene, object);
+      }
+      const minX = Math.floor(bounds.left / cellSize);
+      const maxX = Math.floor(bounds.right / cellSize);
+      const minY = Math.floor(bounds.top / cellSize);
+      const maxY = Math.floor(bounds.bottom / cellSize);
+      const cellCount = (maxX - minX + 1) * (maxY - minY + 1);
+      if (!Number.isFinite(cellCount) || cellCount > 256) {
+        oversized.push(object);
+        continue;
+      }
+      for (let x = minX; x <= maxX; x++) {
+        for (let y = minY; y <= maxY; y++) {
+          const key = x + ":" + y;
+          const bucket = grid.get(key) ?? [];
+          for (const other of bucket) addPair(other, object);
+          bucket.push(object);
+          grid.set(key, bucket);
+        }
+      }
+    }
+
+    for (const object of oversized) {
+      for (const other of active) addPair(object, other);
+    }
+    return [...pairs.values()].sort((a, b) =>
+      indices.get(a[0].id)! - indices.get(b[0].id)! ||
+      indices.get(a[1].id)! - indices.get(b[1].id)!,
+    );
   }
 
   private isAncestor(scene: Scene, possibleParent: GameObject, child: GameObject): boolean {
@@ -186,10 +239,10 @@ export class PhysicsWorld {
 
   overlaps(scene: Scene): Array<[string, string]> {
     const hits: Array<[string, string]> = [];
-    for (let i = 0; i < scene.objects.length; i++) {
-      for (let j = i + 1; j < scene.objects.length; j++) {
-        const a = scene.objects[i], b = scene.objects[j];
-        if (a.visible && b.visible && !this.isAncestor(scene, a, b) && !this.isAncestor(scene, b, a) && this.intersect(scene, a, b)) hits.push([a.id, b.id]);
+    const active = scene.objects.filter(object => object.visible);
+    for (const [a, b] of this.candidatePairs(scene, active)) {
+      if (!this.isAncestor(scene, a, b) && !this.isAncestor(scene, b, a) && this.intersect(scene, a, b)) {
+        hits.push([a.id, b.id]);
       }
     }
     return hits;
