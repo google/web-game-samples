@@ -56,4 +56,3 @@ const importButton=el("button","secondary","Load Scene");importButton.type="butt
 if(!playables.inPlayablesEnvironment){try{const saved=localStorage.getItem("nova-scene");if(saved){scene=Scene.deserialize(saved);game.setScene(scene);selectedId=scene.objects[0]?.id??null;}}catch{try{localStorage.removeItem("nova-scene");}catch{/* Storage may be disabled. */}}}
 renderAssets();renderEditor();
 
-window.addEventListener("pagehide",()=>{assets.destroy();game.destroy();});
