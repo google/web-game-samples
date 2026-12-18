@@ -33,7 +33,7 @@ Create rectangles and circles, edit transforms/physics/render settings, import i
 
 ## YouTube Playables
 
-The SDK script is loaded before game code. The adapter uses the Playables SDK when available and falls back to browser local storage for local preview. Validate with the official YouTube Playables Test Suite before submission. Passing local CI does not certify platform compatibility.
+The SDK script is loaded before game code. The adapter uses the Playables SDK when available and falls back to browser local storage for local preview. See [PLAYABLES_VALIDATION.md](./PLAYABLES_VALIDATION.md) for the implemented integration rules and required official SDK Test Suite steps. Passing local CI does not certify platform compatibility.
 
 ## Current limitations / acceptance scope
 
