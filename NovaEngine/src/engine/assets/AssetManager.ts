@@ -49,7 +49,7 @@ export class AssetManager {
     return this.records.get(id);
   }
 
-  importFile(file: File, id = crypto.randomUUID()): AssetRecord {
+  importFile(file: File, id: string = crypto.randomUUID()): AssetRecord {
     if (!file || file.size <= 0) throw new Error("The selected asset is empty.");
     if (file.size > MAX_ASSET_BYTES) throw new Error("Assets must be 50 MiB or smaller.");
 
