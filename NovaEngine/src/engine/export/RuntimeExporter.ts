@@ -125,7 +125,7 @@ async function initialize(){let data=null;if(playable){try{data=await sdk.game.l
  else{try{data=localStorage.getItem("nova-runtime-save");}catch(e){console.warn("Local save unavailable",e);}}restore(data);
  await Promise.all([...images.values()].map(image=>image.decode().catch(error=>console.warn("Image asset could not be decoded",error))));
  if(sdk){sdk.system.onAudioEnabledChange(setAudio);setAudio(sdk.system.isAudioEnabled());}
- paused=true;start();}
+ initialized=true;paused=true;start();}
 if(sdk){sdk.system.onPause(()=>{sdkPaused=true;pause();});sdk.system.onResume(()=>{sdkPaused=false;setAudio(sdk.system.isAudioEnabled());if(paused&&initialized)start();});}\ninitialize().catch(e=>{console.error(e);loading.textContent="Unable to start game. Please reload.";});
 })();
 </script></body></html>`;
