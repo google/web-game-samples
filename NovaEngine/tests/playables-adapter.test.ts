@@ -38,6 +38,8 @@ describe("YouTubePlayablesAdapter", () => {
     await expect(adapter.saveData("é".repeat(1_600_000))).rejects.toThrow(/3 MiB/);
     await expect(adapter.saveData("\ud800")).rejects.toThrow(/well-formed UTF-16/);
     await expect(adapter.saveData("x".repeat(1_572_865))).rejects.toThrow(/3 MiB/);
+    await expect(adapter.saveData("x".repeat(32_769), { finalFlush: true })).rejects.toThrow(/64 KiB/);
+    await expect(adapter.saveData("x".repeat(32_768), { finalFlush: true })).resolves.toBeUndefined();
   });
 
   it("delegates lifecycle and save calls to the Playables SDK", async () => {
