@@ -6,7 +6,7 @@ The editor loads the official SDK before the application entry point in `index.h
 
 - The runtime waits for `loadData()` before enabling the game and before allowing SDK saves.
 - `firstFrameReady()` is sent after the first rendered frame; `gameReady()` follows once the editor is interactive.
-- SDK saves are validated as well-formed UTF-16 and limited to 3 MiB.
+- SDK saves are validated as well-formed UTF-16 and limited to 3 MiB. The editor caps embedded raw assets at 1.5 MiB before base64 encoding for cloud project saves; larger projects remain available through local project export.
 - The pause callback immediately stops the game loop, input, and audio, then attempts a best-effort cloud save. The SDK's documented 3 MiB save limit is enforced; no undocumented special pause-save limit is imposed.
 - The resume callback re-enables input, resumes audio, and restarts the loop.
 - Audio is initialized from `isAudioEnabled()` and updated through `onAudioEnabledChange()`.
