@@ -50,6 +50,7 @@ export class AssetManager {
   }
 
   importFile(file: File, id: string = crypto.randomUUID()): AssetRecord {
+    if (this.records.has(id)) throw new Error("An asset with this ID already exists.");
     if (!file || file.size <= 0) throw new Error("The selected asset is empty.");
     if (file.size > MAX_ASSET_BYTES) throw new Error("Assets must be 50 MiB or smaller.");
 
