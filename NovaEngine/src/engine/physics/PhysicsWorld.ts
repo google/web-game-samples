@@ -21,7 +21,7 @@ export class PhysicsWorld {
   step(scene: Scene, dt: number): Collision[] {
     if (!Number.isFinite(dt) || dt <= 0) return [];
     for (const object of scene.objects) {
-      if (object.staticBody || !object.visible) continue;
+      if (object.staticBody || !this.isEffectivelyVisible(scene, object)) continue;
       const world = scene.getWorldTransform(object.id);
       scene.setWorldPosition(
         object.id,
@@ -33,7 +33,7 @@ export class PhysicsWorld {
     }
 
     const collisions: Collision[] = [];
-    const active = scene.objects.filter(object => object.visible);
+    const active = scene.objects.filter(object => this.isEffectivelyVisible(scene, object));
     for (const [a, b] of this.candidatePairs(scene, active)) {
       if ((a.staticBody && b.staticBody) || this.isAncestor(scene, a, b) || this.isAncestor(scene, b, a)) continue;
       const manifold = this.intersect(scene, a, b);
@@ -101,6 +101,17 @@ export class PhysicsWorld {
       indices.get(a[0].id)! - indices.get(b[0].id)! ||
       indices.get(a[1].id)! - indices.get(b[1].id)!,
     );
+  }
+
+  private isEffectivelyVisible(scene: Scene, object: GameObject): boolean {
+    const visited = new Set<string>();
+    let current: GameObject | undefined = object;
+    while (current) {
+      if (!current.visible || visited.has(current.id)) return false;
+      visited.add(current.id);
+      current = current.parentId ? scene.find(current.parentId) : undefined;
+    }
+    return true;
   }
 
   private isAncestor(scene: Scene, possibleParent: GameObject, child: GameObject): boolean {
