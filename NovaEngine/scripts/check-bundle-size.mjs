@@ -50,7 +50,7 @@ if (!entryPaths.length) throw new Error("Could not identify initial JavaScript/C
 const references = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(match => match[1]);
 const invalidReferences = references.filter(reference =>
   reference.startsWith("/") ||
-  (/^https?:\\/\\//.test(reference) && reference !== "https://www.youtube.com/game_api/v1")
+  ((reference.startsWith("http://") || reference.startsWith("https://")) && reference !== "https://www.youtube.com/game_api/v1")
 );
 if (invalidReferences.length) throw new Error("Playables bundle contains non-relative or unsupported external references: " + invalidReferences.join(", "));
 
