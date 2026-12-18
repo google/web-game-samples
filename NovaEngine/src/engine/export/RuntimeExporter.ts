@@ -80,7 +80,7 @@ function setWorldPosition(o,x,y){const p=o.parentId?byId.get(o.parentId):null;if
 function bounds(o){const t=world(o),a=t.r*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
  if(o.shape==="circle"){const r=o.radius*Math.max(Math.abs(t.sx),Math.abs(t.sy));return{x:t.x,y:t.y,hw:r,hh:r,circle:true,r};}
  const hw=o.width*Math.abs(t.sx)/2,hh=o.height*Math.abs(t.sy)/2;return{x:t.x,y:t.y,hw:c*hw+s*hh,hh:s*hw+c*hh,circle:false};}
-function effectivelyVisible(o){const seen=new Set();let current=o;while(current){if(!current.visible||seen.has(current.id))return false;seen.add(current.id);current=current.parentId?byId.get(current.parentId):null;if(o.parentId&&!current&&seen.size===1)return false;}return true;}
+function effectivelyVisible(o){const seen=new Set();let current=o;while(current){if(!current.visible||seen.has(current.id))return false;seen.add(current.id);if(!current.parentId)return true;current=byId.get(current.parentId);if(!current)return false;}return true;}
 function candidatePairs(){const cell=128,grid=new Map(),oversized=[],pairs=new Map(),active=objects.filter(effectivelyVisible),order=new Map(active.map((o,i)=>[o.id,i]));
  const add=(a,b)=>{if(a===b)return;const pair=order.get(a.id)<order.get(b.id)?[a,b]:[b,a];pairs.set(pair[0].id+":"+pair[1].id,pair);};
  for(const o of active){const b=bounds(o),minX=Math.floor((b.x-b.hw)/cell),maxX=Math.floor((b.x+b.hw)/cell),minY=Math.floor((b.y-b.hh)/cell),maxY=Math.floor((b.y+b.hh)/cell),count=(maxX-minX+1)*(maxY-minY+1);
