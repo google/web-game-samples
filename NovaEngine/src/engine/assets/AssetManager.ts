@@ -1,15 +1,2 @@
-export class AssetManager {
-  private readonly images = new Map<string, HTMLImageElement>();
-
-  async loadImage(url: string): Promise<HTMLImageElement> {
-    const cached = this.images.get(url);
-    if (cached) return cached;
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    this.images.set(url, image);
-    return image;
-  }
-
-  getImage(url: string): HTMLImageElement | undefined { return this.images.get(url); }
-}
+export type AssetKind="image"|"audio";export interface AssetRecord{id:string;name:string;url:string;kind:AssetKind;file?:File;}
+export class AssetManager {private images=new Map<string,HTMLImageElement>();private records=new Map<string,AssetRecord>();async loadImage(url:string):Promise<HTMLImageElement>{const cached=this.images.get(url);if(cached)return cached;const image=new Image();image.src=url;await image.decode();this.images.set(url,image);return image;}getImage(url:string):HTMLImageElement|undefined{return this.images.get(url);}importFile(file:File):AssetRecord{const kind:AssetKind=file.type.startsWith("image/")?"image":"audio";if(!kind||(!file.type.startsWith("image/")&&!file.type.startsWith("audio/")))throw new Error("Only image and audio files are supported.");const url=URL.createObjectURL(file),record={id:crypto.randomUUID(),name:file.name,url,kind,file};this.records.set(record.id,record);return record;}list():AssetRecord[]{return [...this.records.values()];}remove(id:string):void{const item=this.records.get(id);if(item){URL.revokeObjectURL(item.url);this.records.delete(id);}}destroy():void{for(const item of this.records.values())URL.revokeObjectURL(item.url);this.records.clear();this.images.clear();}}

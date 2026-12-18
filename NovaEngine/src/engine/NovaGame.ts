@@ -1,51 +1,10 @@
-import { Scene } from "./core/Scene";
-import { CanvasRenderer } from "./rendering/CanvasRenderer";
-import { InputManager } from "./input/InputManager";
-import { PhysicsWorld } from "./physics/PhysicsWorld";
-
-export class NovaGame {
-  readonly input = new InputManager();
-  readonly physics = new PhysicsWorld();
-  private readonly renderer: CanvasRenderer;
-  private running = false;
-  private frame = 0;
-  private lastTime = 0;
-
-  constructor(readonly canvas: HTMLCanvasElement, public activeScene: Scene) {
-    this.renderer = new CanvasRenderer(canvas);
-    this.resize();
-    window.addEventListener("resize", this.resize);
-  }
-
-  private resize = (): void => {
-    const rect = this.canvas.getBoundingClientRect();
-    this.renderer.resize(rect.width, rect.height);
-  };
-
-  start(): void {
-    if (this.running) return;
-    this.running = true;
-    this.lastTime = performance.now();
-    this.frame = requestAnimationFrame(this.loop);
-  }
-
-  stop(): void {
-    this.running = false;
-    cancelAnimationFrame(this.frame);
-    window.removeEventListener("resize", this.resize);
-  }
-
-  private loop = (time: number): void => {
-    if (!this.running) return;
-    const deltaSeconds = Math.min((time - this.lastTime) / 1000, 0.05);
-    this.lastTime = time;
-    this.update(deltaSeconds);
-    const rect = this.canvas.getBoundingClientRect();
-    this.renderer.render(this.activeScene, rect.width, rect.height);
-    this.frame = requestAnimationFrame(this.loop);
-  };
-
-  private update(_deltaSeconds: number): void {
-    // Component lifecycle and fixed-step simulation are planned follow-ups.
-  }
+import {Scene} from "./core/Scene";import {CanvasRenderer} from "./rendering/CanvasRenderer";import {InputManager} from "./input/InputManager";import {PhysicsWorld} from "./physics/PhysicsWorld";import {AnimationSystem} from "./animation/AnimationSystem";import {AudioManager} from "./audio/AudioManager";
+export class NovaGame {readonly input:InputManager;readonly physics=new PhysicsWorld();readonly animations=new AnimationSystem();readonly audio=new AudioManager();private renderer:CanvasRenderer;private running=false;private frame=0;private last=0;private accumulator=0;private readonly fixed=1/60;onUpdate?:(dt:number)=>void;
+ constructor(readonly canvas:HTMLCanvasElement,public activeScene:Scene){this.renderer=new CanvasRenderer(canvas);this.input=new InputManager(canvas);this.resize();window.addEventListener("resize",this.resize);}
+ private resize=()=>{const r=this.canvas.getBoundingClientRect();this.renderer.resize(r.width,r.height);};
+ start():void{if(this.running)return;this.running=true;this.last=performance.now();this.frame=requestAnimationFrame(this.loop);}
+ stop():void{this.running=false;cancelAnimationFrame(this.frame);}
+ setScene(scene:Scene):void{this.activeScene=scene;}
+ private loop=(time:number)=>{if(!this.running)return;const dt=Math.min((time-this.last)/1000,.1);this.last=time;this.accumulator+=dt;while(this.accumulator>=this.fixed){this.physics.step(this.activeScene,this.fixed);this.animations.update(this.fixed);this.onUpdate?.(this.fixed);this.accumulator-=this.fixed;}const r=this.canvas.getBoundingClientRect();this.renderer.render(this.activeScene,r.width,r.height);this.input.endFrame();this.frame=requestAnimationFrame(this.loop);};
+ destroy():void{this.stop();window.removeEventListener("resize",this.resize);this.input.destroy();this.audio.destroy();}
 }

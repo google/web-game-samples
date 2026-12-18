@@ -1,14 +1,4 @@
-/** Platform boundary. Implement against the current official SDK before publishing. */
-export interface PlayablesAdapter {
-  initialize(): Promise<void>;
-  gameReady(): void;
-  gameplayStarted(): void;
-  gameplayStopped(): void;
-}
-
-export class WebPreviewAdapter implements PlayablesAdapter {
-  async initialize(): Promise<void> {}
-  gameReady(): void { console.info("[Nova] Browser preview ready"); }
-  gameplayStarted(): void {}
-  gameplayStopped(): void {}
-}
+export interface PlayablesAdapter{initialize():Promise<void>;firstFrameReady():void;gameReady():void;saveData(data:string):Promise<void>;loadData():Promise<string|null>;onPause(callback:()=>void):()=>void;onResume(callback:()=>void):()=>void;isAudioEnabled():boolean;onAudioEnabledChange(callback:(enabled:boolean)=>void):()=>void;}
+declare global{interface Window{ytgame?:{IN_PLAYABLES_ENV?:boolean;game:{firstFrameReady():void;gameReady():void;loadData():Promise<string|null>;saveData(data:string):Promise<void>};system:{isAudioEnabled():boolean;onAudioEnabledChange(cb:(enabled:boolean)=>void):()=>void;onPause(cb:()=>void):()=>void;onResume(cb:()=>void):()=>void};}}}
+export class YouTubePlayablesAdapter implements PlayablesAdapter{private sdk=()=>window.ytgame;async initialize():Promise<void>{if(!this.sdk())console.warn("[Nova] YouTube SDK unavailable; running in browser preview.");}firstFrameReady():void{this.sdk()?.game.firstFrameReady();}gameReady():void{this.sdk()?.game.gameReady();}async saveData(data:string):Promise<void>{await this.sdk()?.game.saveData(data);}async loadData():Promise<string|null>{return await this.sdk()?.game.loadData()??null;}onPause(cb:()=>void):()=>void{return this.sdk()?.system.onPause(cb)??(()=>{});}onResume(cb:()=>void):()=>void{return this.sdk()?.system.onResume(cb)??(()=>{});}isAudioEnabled():boolean{return this.sdk()?.system.isAudioEnabled()??true;}onAudioEnabledChange(cb:(enabled:boolean)=>void):()=>void{return this.sdk()?.system.onAudioEnabledChange(cb)??(()=>{});}get inPlayablesEnvironment():boolean{return this.sdk()?.IN_PLAYABLES_ENV===true;}}
+export class WebPreviewAdapter extends YouTubePlayablesAdapter{}

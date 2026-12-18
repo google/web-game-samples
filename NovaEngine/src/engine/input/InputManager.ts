@@ -1,9 +1,10 @@
 export class InputManager {
-  private readonly keys = new Set<string>();
-  constructor() {
-    window.addEventListener("keydown", (event) => this.keys.add(event.code));
-    window.addEventListener("keyup", (event) => this.keys.delete(event.code));
-    window.addEventListener("blur", () => this.keys.clear());
-  }
-  isKeyDown(code: string): boolean { return this.keys.has(code); }
+ private keys=new Set<string>(); private pressed=new Set<string>(); private released=new Set<string>(); private pointer={x:0,y:0,down:false,pressed:false,released:false}; private target:HTMLElement;
+ constructor(target:HTMLElement=document){this.target=target;window.addEventListener("keydown",this.keyDown);window.addEventListener("keyup",this.keyUp);window.addEventListener("blur",this.clear);target.addEventListener("pointermove",this.move);target.addEventListener("pointerdown",this.down);window.addEventListener("pointerup",this.up);}
+ private keyDown=(e:KeyboardEvent)=>{if(!this.keys.has(e.code))this.pressed.add(e.code);this.keys.add(e.code);}; private keyUp=(e:KeyboardEvent)=>{this.keys.delete(e.code);this.released.add(e.code);}; private clear=()=>{this.keys.clear();this.pointer.down=false;};
+ private move=(e:PointerEvent)=>{const r=this.target instanceof HTMLElement?this.target.getBoundingClientRect():{left:0,top:0};this.pointer.x=e.clientX-r.left;this.pointer.y=e.clientY-r.top;};
+ private down=(e:PointerEvent)=>{this.move(e);this.pointer.down=true;this.pointer.pressed=true;};private up=()=>{this.pointer.down=false;this.pointer.released=true;};
+ isKeyDown(code:string):boolean{return this.keys.has(code);} wasKeyPressed(code:string):boolean{return this.pressed.has(code);} wasKeyReleased(code:string):boolean{return this.released.has(code);} get pointerState(){return {...this.pointer};}
+ endFrame():void{this.pressed.clear();this.released.clear();this.pointer.pressed=false;this.pointer.released=false;}
+ destroy():void{window.removeEventListener("keydown",this.keyDown);window.removeEventListener("keyup",this.keyUp);window.removeEventListener("blur",this.clear);this.target.removeEventListener("pointermove",this.move);this.target.removeEventListener("pointerdown",this.down);window.removeEventListener("pointerup",this.up);}
 }

@@ -1,19 +1,11 @@
-import { Scene } from "../core/Scene";
-
-/** Initial AABB overlap query for visible rectangle objects; no collision response yet. */
+import { Scene } from "../core/Scene"; import { GameObject } from "../core/GameObject";
+export interface Collision { a:GameObject; b:GameObject; normalX:number; normalY:number; penetration:number; }
 export class PhysicsWorld {
-  overlaps(scene: Scene): Array<[string, string]> {
-    const hits: Array<[string, string]> = [];
-    const items = scene.objects.filter((object) => object.visible && object.shape === "rect");
-    for (let i = 0; i < items.length; i++) {
-      for (let j = i + 1; j < items.length; j++) {
-        const a = items[i], b = items[j];
-        const aw = a.width * Math.abs(a.scale.x), ah = a.height * Math.abs(a.scale.y);
-        const bw = b.width * Math.abs(b.scale.x), bh = b.height * Math.abs(b.scale.y);
-        if (Math.abs(a.position.x - b.position.x) < (aw + bw) / 2 &&
-            Math.abs(a.position.y - b.position.y) < (ah + bh) / 2) hits.push([a.id, b.id]);
-      }
-    }
-    return hits;
-  }
+ gravityY=900; fixedDelta=1/60; private previous=new Set<string>(); onCollision?:(collision:Collision)=>void;
+ step(scene:Scene,dt:number):Collision[]{ for(const o of scene.objects){if(o.staticBody||!o.visible)continue;o.velocity.y+=this.gravityY*dt+o.acceleration.y*dt;o.velocity.x+=o.acceleration.x*dt;o.position.x+=o.velocity.x*dt;o.position.y+=o.velocity.y*dt;}
+ const collisions:Collision[]=[];const active=scene.objects.filter(o=>o.visible);for(let i=0;i<active.length;i++)for(let j=i+1;j<active.length;j++){const a=active[i],b=active[j];if(a.staticBody&&b.staticBody)continue;const hit=this.intersect(a,b);if(!hit)continue;collisions.push({a,b,...hit});this.resolve(a,b,hit.normalX,hit.normalY,hit.penetration);const key=[a.id,b.id].sort().join(":");if(!this.previous.has(key))this.onCollision?.({a,b,...hit});}
+ this.previous=new Set(collisions.map(c=>[c.a.id,c.b.id].sort().join(":")));return collisions; }
+ private intersect(a:GameObject,b:GameObject):{normalX:number;normalY:number;penetration:number}|null { const A=a.bounds,B=b.bounds;const ox=Math.min(A.right,B.right)-Math.max(A.left,B.left),oy=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top);if(ox<=0||oy<=0)return null;if(ox<oy)return {normalX:a.position.x<b.position.x?-1:1,normalY:0,penetration:ox};return {normalX:0,normalY:a.position.y<b.position.y?-1:1,penetration:oy}; }
+ private resolve(a:GameObject,b:GameObject,nx:number,ny:number,p:number):void {const ia=a.staticBody?0:1/Math.max(.0001,a.mass),ib=b.staticBody?0:1/Math.max(.0001,b.mass),sum=ia+ib;if(!sum)return;const correction=Math.max(p-.01,0)*.8/sum;a.position.x-=nx*correction*ia;a.position.y-=ny*correction*ia;b.position.x+=nx*correction*ib;b.position.y+=ny*correction*ib;const rvx=b.velocity.x-a.velocity.x,rvy=b.velocity.y-a.velocity.y,along=rvx*nx+rvy*ny;if(along>0)return;const e=Math.min(a.restitution,b.restitution),impulse=-(1+e)*along/sum;if(ia){a.velocity.x-=impulse*nx*ia;a.velocity.y-=impulse*ny*ia;}if(ib){b.velocity.x+=impulse*nx*ib;b.velocity.y+=impulse*ny*ib;} }
+ overlaps(scene:Scene):Array<[string,string]>{const hits:Array<[string,string]>=[];for(let i=0;i<scene.objects.length;i++)for(let j=i+1;j<scene.objects.length;j++)if(this.intersect(scene.objects[i],scene.objects[j]))hits.push([scene.objects[i].id,scene.objects[j].id]);return hits;}
 }
