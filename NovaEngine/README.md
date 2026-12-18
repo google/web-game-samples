@@ -31,7 +31,7 @@ npm run check:bundle
 
 ## Editor
 
-Create rectangles and circles, edit transforms/physics/render settings, import image/audio files, assign images to objects, preview audio, save/load portable project JSON (scene plus embedded assets), load legacy scene JSON, author property tweens, save/load portable project JSON, and export a standalone playable HTML file. Imported assets are limited to less than 30 MiB each and 100 MiB total per project.
+Create rectangles and circles, edit transforms/physics/render settings, build parent-child hierarchies, import image/audio files, assign images to objects, preview audio, author persistent looping/ping-pong property tracks, save/load portable project JSON, and export a standalone playable HTML file. Imported assets are limited to less than 30 MiB each and 100 MiB total per project.
 
 ## YouTube Playables
 
@@ -41,7 +41,7 @@ The SDK script is loaded before game code. The adapter uses the Playables SDK wh
 
 - Physics is intentionally 2D and basic: rectangle contacts use axis-aligned bounds and a uniform-grid broad-phase; rotated-rectangle/polygon SAT, joints, continuous collision detection, and friction are not implemented.
 - Parent transforms are inherited by rendering and exposed through world-transform helpers; the editor supports selecting a parent, but not drag-and-drop hierarchy management. Rotated rectangles still use conservative AABB collision bounds, and nested non-uniform scaling plus rotation cannot represent shear.
-- Animation provides per-object property tweens with easing and cancellation; a visual keyframe/sprite-sheet timeline editor is not implemented.
+- Animation supports persistent per-object property tracks, easing, delay, looping, ping-pong, and cancellation; a visual keyframe/sprite-sheet timeline editor is not implemented.
 - Project manifests embed imported image/audio bytes in portable JSON; assets are not stored in a persistent project database or compressed. The standalone exporter embeds assets as data URIs in one HTML file, so the 30 MiB per-file ceiling limits practical asset size.
 - The standalone exporter includes a generic first-dynamic-object controller and runtime physics; it does not serialize arbitrary user-authored TypeScript behavior scripts or custom game logic. Add a game-specific entry point for custom mechanics.
 - Playables SDK lifecycle and cloud-save calls require validation in the official runtime and test suite. No certification or acceptance is claimed.
