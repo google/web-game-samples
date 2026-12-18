@@ -4,6 +4,7 @@ import { Scene } from "../src/engine/core/Scene";
 import { PhysicsWorld } from "../src/engine/physics/PhysicsWorld";
 import { AnimationSystem } from "../src/engine/animation/AnimationSystem";
 import { AssetManager } from "../src/engine/assets/AssetManager";
+import { SceneExporter } from "../src/engine/export/SceneExporter";
 
 describe("Scene graph", () => {
   it("round-trips object transforms and parent relationships", () => {
@@ -197,6 +198,23 @@ describe("AssetManager", () => {
     const assets = new AssetManager();
     expect(() => assets.importFile(new File([], "empty.png", { type: "image/png" }))).toThrow();
     expect(() => assets.importFile(new File(["x"], "script.js", { type: "text/javascript" }))).toThrow();
+    assets.destroy();
+  });
+});
+
+describe("Project export", () => {
+  it("serializes a scene together with referenced assets", async () => {
+    const scene = new Scene("Project");
+    const object = scene.add(new GameObject("Sprite"));
+    const assets = new AssetManager();
+    const image = assets.importFile(new File([new Uint8Array([9, 8, 7])], "sprite.png", { type: "image/png" }));
+    object.assetId = image.id;
+
+    const project = await SceneExporter.serializeProject(scene, assets);
+    expect(project.format).toBe("nova-project");
+    expect(project.assets).toHaveLength(1);
+    const restored = Scene.deserialize(JSON.stringify(project.scene));
+    expect(restored.find(object.id)?.assetId).toBe(image.id);
     assets.destroy();
   });
 });
