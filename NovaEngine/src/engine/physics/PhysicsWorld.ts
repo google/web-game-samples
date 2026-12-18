@@ -10,6 +10,7 @@ export interface Collision {
 }
 
 type Manifold = Pick<Collision, "normalX" | "normalY" | "penetration">;
+interface Bounds { left: number; right: number; top: number; bottom: number; }
 
 export class PhysicsWorld {
   gravityY = 900;
@@ -17,12 +18,17 @@ export class PhysicsWorld {
   private previous = new Set<string>();
 
   step(scene: Scene, dt: number): Collision[] {
+    if (!Number.isFinite(dt) || dt <= 0) return [];
     for (const object of scene.objects) {
       if (object.staticBody || !object.visible) continue;
-      object.velocity.y += (this.gravityY + object.acceleration.y) * dt;
+      const world = scene.getWorldTransform(object.id);
+      scene.setWorldPosition(
+        object.id,
+        world.x + object.velocity.x * dt + object.acceleration.x * dt * dt,
+        world.y + object.velocity.y * dt + (this.gravityY + object.acceleration.y) * dt * dt,
+      );
       object.velocity.x += object.acceleration.x * dt;
-      object.position.x += object.velocity.x * dt;
-      object.position.y += object.velocity.y * dt;
+      object.velocity.y += (this.gravityY + object.acceleration.y) * dt;
     }
 
     const collisions: Collision[] = [];
@@ -31,11 +37,11 @@ export class PhysicsWorld {
       for (let j = i + 1; j < active.length; j++) {
         const a = active[i], b = active[j];
         if (a.staticBody && b.staticBody) continue;
-        const manifold = this.intersect(a, b);
+        const manifold = this.intersect(scene, a, b);
         if (!manifold) continue;
         const collision = { a, b, ...manifold };
         collisions.push(collision);
-        this.resolve(a, b, manifold);
+        this.resolve(scene, a, b, manifold);
         const key = this.pairKey(a, b);
         if (!this.previous.has(key)) this.onCollision?.(collision);
       }
@@ -48,15 +54,34 @@ export class PhysicsWorld {
     return [a.id, b.id].sort().join(":");
   }
 
-  private intersect(a: GameObject, b: GameObject): Manifold | null {
+  private bounds(scene: Scene, object: GameObject): Bounds {
+    const world = scene.getWorldTransform(object.id);
+    const angle = world.rotation * Math.PI / 180;
+    const cosine = Math.abs(Math.cos(angle));
+    const sine = Math.abs(Math.sin(angle));
+    const halfWidth = object.width * Math.abs(world.scaleX) / 2;
+    const halfHeight = object.height * Math.abs(world.scaleY) / 2;
+    const extentX = cosine * halfWidth + sine * halfHeight;
+    const extentY = sine * halfWidth + cosine * halfHeight;
+    return {
+      left: world.x - extentX,
+      right: world.x + extentX,
+      top: world.y - extentY,
+      bottom: world.y + extentY,
+    };
+  }
+
+  private intersect(scene: Scene, a: GameObject, b: GameObject): Manifold | null {
+    const aw = scene.getWorldTransform(a.id);
+    const bw = scene.getWorldTransform(b.id);
     const aCircle = a.shape === "circle";
     const bCircle = b.shape === "circle";
-    const ar = a.radius * Math.max(Math.abs(a.scale.x), Math.abs(a.scale.y));
-    const br = b.radius * Math.max(Math.abs(b.scale.x), Math.abs(b.scale.y));
+    const ar = a.radius * Math.max(Math.abs(aw.scaleX), Math.abs(aw.scaleY));
+    const br = b.radius * Math.max(Math.abs(bw.scaleX), Math.abs(bw.scaleY));
 
     if (aCircle && bCircle) {
-      const dx = b.position.x - a.position.x;
-      const dy = b.position.y - a.position.y;
+      const dx = bw.x - aw.x;
+      const dy = bw.y - aw.y;
       const distanceSquared = dx * dx + dy * dy;
       const radii = ar + br;
       if (distanceSquared >= radii * radii) return null;
@@ -66,33 +91,34 @@ export class PhysicsWorld {
     }
 
     if (!aCircle && !bCircle) {
-      const A = a.bounds, B = b.bounds;
+      const A = this.bounds(scene, a), B = this.bounds(scene, b);
       const overlapX = Math.min(A.right, B.right) - Math.max(A.left, B.left);
       const overlapY = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
       if (overlapX <= 0 || overlapY <= 0) return null;
       if (overlapX < overlapY) {
-        return { normalX: a.position.x <= b.position.x ? 1 : -1, normalY: 0, penetration: overlapX };
+        return { normalX: aw.x <= bw.x ? 1 : -1, normalY: 0, penetration: overlapX };
       }
-      return { normalX: 0, normalY: a.position.y <= b.position.y ? 1 : -1, penetration: overlapY };
+      return { normalX: 0, normalY: aw.y <= bw.y ? 1 : -1, penetration: overlapY };
     }
 
     const circle = aCircle ? a : b;
     const rect = aCircle ? b : a;
+    const circleWorld = aCircle ? aw : bw;
     const radius = aCircle ? ar : br;
-    const bounds = rect.bounds;
-    const closestX = Math.max(bounds.left, Math.min(circle.position.x, bounds.right));
-    const closestY = Math.max(bounds.top, Math.min(circle.position.y, bounds.bottom));
-    let dx = circle.position.x - closestX;
-    let dy = circle.position.y - closestY;
+    const bounds = this.bounds(scene, rect);
+    const closestX = Math.max(bounds.left, Math.min(circleWorld.x, bounds.right));
+    const closestY = Math.max(bounds.top, Math.min(circleWorld.y, bounds.bottom));
+    let dx = circleWorld.x - closestX;
+    let dy = circleWorld.y - closestY;
     const distanceSquared = dx * dx + dy * dy;
     if (distanceSquared >= radius * radius) return null;
 
     let normalX: number, normalY: number, penetration: number;
     if (distanceSquared < 1e-8) {
-      const left = circle.position.x - bounds.left;
-      const right = bounds.right - circle.position.x;
-      const top = circle.position.y - bounds.top;
-      const bottom = bounds.bottom - circle.position.y;
+      const left = circleWorld.x - bounds.left;
+      const right = bounds.right - circleWorld.x;
+      const top = circleWorld.y - bounds.top;
+      const bottom = bounds.bottom - circleWorld.y;
       const nearest = Math.min(left, right, top, bottom);
       if (nearest === left) { dx = -1; dy = 0; }
       else if (nearest === right) { dx = 1; dy = 0; }
@@ -108,7 +134,7 @@ export class PhysicsWorld {
       penetration = radius - distance;
     }
 
-    // Return a normal consistently directed from the first object toward the second.
+    // The manifold normal always points from the first object toward the second.
     if (aCircle) {
       normalX = -normalX;
       normalY = -normalY;
@@ -116,7 +142,7 @@ export class PhysicsWorld {
     return { normalX, normalY, penetration };
   }
 
-  private resolve(a: GameObject, b: GameObject, manifold: Manifold): void {
+  private resolve(scene: Scene, a: GameObject, b: GameObject, manifold: Manifold): void {
     const { normalX: nx, normalY: ny, penetration } = manifold;
     const invMassA = a.staticBody ? 0 : 1 / Math.max(0.0001, a.mass);
     const invMassB = b.staticBody ? 0 : 1 / Math.max(0.0001, b.mass);
@@ -124,10 +150,10 @@ export class PhysicsWorld {
     if (invMassSum === 0) return;
 
     const correction = Math.max(penetration - 0.01, 0) * 0.8 / invMassSum;
-    a.position.x -= nx * correction * invMassA;
-    a.position.y -= ny * correction * invMassA;
-    b.position.x += nx * correction * invMassB;
-    b.position.y += ny * correction * invMassB;
+    const ap = scene.getWorldTransform(a.id);
+    const bp = scene.getWorldTransform(b.id);
+    if (invMassA) scene.setWorldPosition(a.id, ap.x - nx * correction * invMassA, ap.y - ny * correction * invMassA);
+    if (invMassB) scene.setWorldPosition(b.id, bp.x + nx * correction * invMassB, bp.y + ny * correction * invMassB);
 
     const relativeVelocityX = b.velocity.x - a.velocity.x;
     const relativeVelocityY = b.velocity.y - a.velocity.y;
@@ -151,7 +177,7 @@ export class PhysicsWorld {
     for (let i = 0; i < scene.objects.length; i++) {
       for (let j = i + 1; j < scene.objects.length; j++) {
         const a = scene.objects[i], b = scene.objects[j];
-        if (a.visible && b.visible && this.intersect(a, b)) hits.push([a.id, b.id]);
+        if (a.visible && b.visible && this.intersect(scene, a, b)) hits.push([a.id, b.id]);
       }
     }
     return hits;
