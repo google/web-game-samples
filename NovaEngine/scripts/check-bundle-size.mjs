@@ -8,6 +8,7 @@ const MiB = 1024 * 1024;
 const maxFileBytes = 30 * MiB;
 const maxTotalBytes = 250 * MiB;
 const recommendedInitialBytes = 15 * MiB;
+const maxFiles = 8000;
 
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
@@ -25,6 +26,9 @@ if (!statSync(distRoot, { throwIfNoEntry: false })?.isDirectory()) {
 }
 
 const files = walk(distRoot);
+if (files.length > maxFiles) throw new Error("Playables file-count limit exceeded: " + files.length + " files (maximum " + maxFiles + ").");
+const invalidNames = files.filter(file => !/^[A-Za-z0-9_.-]+$/.test(file.slice(file.lastIndexOf(sep) + 1)));
+if (invalidNames.length) throw new Error("Playables file names contain unsupported characters: " + invalidNames.map(file => file.slice(distRoot.length + 1)).join(", "));
 const sizes = new Map(files.map(file => [file, statSync(file).size]));
 const oversized = [...sizes].filter(([, size]) => size >= maxFileBytes);
 if (oversized.length) {
