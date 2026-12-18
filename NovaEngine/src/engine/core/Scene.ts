@@ -49,9 +49,15 @@ export class Scene {
   remove(id: string): void {
     const index = this.objects.findIndex(object => object.id === id);
     if (index < 0) return;
+    const children = this.objects
+      .filter(object => object.parentId === id)
+      .map(object => ({ object, world: this.getWorldTransform(object.id) }));
     this.objects.splice(index, 1);
-    for (const object of this.objects) {
-      if (object.parentId === id) object.parentId = null;
+    for (const { object, world } of children) {
+      object.parentId = null;
+      object.position.set(world.x, world.y);
+      object.scale.set(world.scaleX, world.scaleY);
+      object.rotation = world.rotation;
     }
   }
 
@@ -199,7 +205,7 @@ export class Scene {
         !(item.parentId === null || typeof item.parentId === "string") ||
         typeof item.staticBody !== "boolean" ||
         !requiredNumbers.every(finite) ||
-        (item.opacity !== undefined && !finite(item.opacity)) ||
+        (item.opacity !== undefined && (!finite(item.opacity) || item.opacity < 0 || item.opacity > 1)) ||
         [item.velocityX, item.velocityY, item.accelerationX, item.accelerationY]
           .some(value => value !== undefined && !finite(value)) ||
         !finite(item.mass) || item.mass <= 0 || !finite(item.width) || item.width <= 0 ||
