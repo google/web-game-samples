@@ -29,6 +29,32 @@ describe("Scene graph", () => {
     expect(() => scene.setParent(a.id, b.id)).toThrow();
   });
 
+  it("computes world transforms and preserves them when reparenting", () => {
+    const scene = new Scene();
+    const parent = scene.add(new GameObject("Parent"));
+    parent.position.set(100, 100);
+    parent.rotation = 90;
+    parent.scale.set(2, 2);
+    const child = scene.add(new GameObject("Child"));
+    child.position.set(10, 0);
+    scene.setParent(child.id, parent.id, false);
+
+    const world = scene.getWorldTransform(child.id);
+    expect(world.x).toBeCloseTo(100);
+    expect(world.y).toBeCloseTo(120);
+    scene.setWorldPosition(child.id, 100, 130);
+    expect(scene.getWorldTransform(child.id).y).toBeCloseTo(130);
+
+    const otherParent = scene.add(new GameObject("Other Parent"));
+    otherParent.position.set(-40, 15);
+    const before = scene.getWorldTransform(child.id);
+    scene.setParent(child.id, otherParent.id);
+    const after = scene.getWorldTransform(child.id);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
+    expect(after.rotation).toBeCloseTo(before.rotation);
+  });
+
   it("detaches children when a parent is removed", () => {
     const scene = new Scene();
     const parent = scene.add(new GameObject("Parent"));
@@ -59,6 +85,25 @@ describe("PhysicsWorld", () => {
     expect(collisions).toHaveLength(1);
     expect(a.position.x).toBeLessThan(0);
     expect(b.position.x).toBeGreaterThan(15);
+  });
+
+  it("simulates dynamic children in world space", () => {
+    const scene = new Scene();
+    const parent = scene.add(new GameObject("Parent"));
+    parent.position.set(50, 50);
+    parent.rotation = 90;
+    const child = scene.add(new GameObject("Child"));
+    child.position.set(10, 0);
+    child.staticBody = false;
+    child.velocity.set(0, 60);
+    scene.setParent(child.id, parent.id, false);
+    const before = scene.getWorldTransform(child.id);
+    const world = new PhysicsWorld();
+    world.gravityY = 0;
+    world.step(scene, 1 / 60);
+    const after = scene.getWorldTransform(child.id);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeGreaterThan(before.y);
   });
 
   it("detects circle-rectangle contact and ignores separated bodies", () => {
