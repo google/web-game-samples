@@ -43,6 +43,12 @@ describe("InputManager lifecycle", () => {
     input.resume();
     listeners.get("keydown")?.({ code: "KeyA" } as KeyboardEvent);
     expect(input.isKeyDown("KeyA")).toBe(true);
+    targetListeners.get("pointerdown")?.({ clientX: 20, clientY: 30, pointerId: 1 } as PointerEvent);
+    expect(input.pointerState.down).toBe(true);
+    input.pause();
+    expect(input.pointerState.down).toBe(false);
+    expect(input.pointerState.pressed).toBe(false);
+    expect(input.pointerState.released).toBe(true);
     input.destroy();
   });
 });
