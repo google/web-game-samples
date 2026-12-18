@@ -107,7 +107,13 @@ export class Scene {
       if (visited.has(current.id)) throw new Error("Scene hierarchy contains a cycle.");
       visited.add(current.id);
       chain.push(current);
-      current = current.parentId ? this.find(current.parentId) : undefined;
+      if (current.parentId) {
+        const parent = this.find(current.parentId);
+        if (!parent) throw new Error("Scene hierarchy references a missing parent.");
+        current = parent;
+      } else {
+        current = undefined;
+      }
     }
     let result = { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 };
     for (let index = chain.length - 1; index >= 0; index--) {
@@ -146,6 +152,7 @@ export class Scene {
   }
 
   serialize(): string {
+    for (const object of this.objects) this.getWorldTransform(object.id);
     const data: SceneData = {
       version: 1,
       name: this.name,
