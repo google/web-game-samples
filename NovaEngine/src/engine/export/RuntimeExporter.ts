@@ -65,7 +65,7 @@ function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.ma
 function world(o,seen=new Set()){if(seen.has(o.id))throw Error("Hierarchy cycle");seen.add(o.id);const p=o.parentId?byId.get(o.parentId):null;if(!p){seen.delete(o.id);return{x:o.x,y:o.y,sx:o.scaleX,sy:o.scaleY,r:o.rotation};}
  const t=world(p,seen),a=t.r*Math.PI/180,ox=o.x*t.sx,oy=o.y*t.sy;seen.delete(o.id);
  return{x:t.x+ox*Math.cos(a)-oy*Math.sin(a),y:t.y+ox*Math.sin(a)+oy*Math.cos(a),sx:t.sx*o.scaleX,sy:t.sy*o.scaleY,r:t.r+o.rotation};}
-function draw(o,visited){if(visited.has(o.id)||!o.visible)return;visited.add(o.id);ctx.save();ctx.globalAlpha*=clamp(o.opacity??1,0,1);
+function hideSubtree(o,visited){if(visited.has(o.id))return;visited.add(o.id);for(const child of objects.filter(x=>x.parentId===o.id))hideSubtree(child);}\nfunction draw(o,visited){if(visited.has(o.id))return;visited.add(o.id);if(!o.visible){for(const child of objects.filter(x=>x.parentId===o.id))hideSubtree(child);return;}ctx.save();ctx.globalAlpha*=clamp(o.opacity??1,0,1);
  ctx.translate(o.x,o.y);ctx.rotate(o.rotation*Math.PI/180);ctx.scale(o.scaleX,o.scaleY);
  const img=o.assetId?images.get(o.assetId):null;if(img&&img.complete&&img.naturalWidth)ctx.drawImage(img,-o.width/2,-o.height/2,o.width,o.height);
  else{ctx.fillStyle=o.color;if(o.shape==="circle"){ctx.beginPath();ctx.arc(0,0,o.radius,0,Math.PI*2);ctx.fill();}else ctx.fillRect(-o.width/2,-o.height/2,o.width,o.height);}
