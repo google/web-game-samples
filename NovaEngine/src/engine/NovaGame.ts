@@ -62,9 +62,10 @@ export class NovaGame {
     this.last = time;
     this.accumulator += dt;
     while (this.accumulator >= this.fixed) {
+      this.onUpdate?.(this.fixed);
       this.physics.step(this.activeScene, this.fixed);
       this.animations.update(this.fixed);
-      this.onUpdate?.(this.fixed);
+      this.input.endFrame();
       this.accumulator -= this.fixed;
     }
     const rect = this.canvas.getBoundingClientRect();
