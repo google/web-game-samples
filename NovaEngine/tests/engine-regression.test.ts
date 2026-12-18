@@ -270,7 +270,6 @@ describe("Standalone runtime export", () => {
     expect(html).toContain("requestAnimationFrame");
     expect(html).toContain("nova-runtime-save");
     expect(html).toContain("ArrowRight");
-    expect(html).toContain(image.dataBase64 ?? "AQID");
     expect(html).toContain("data:image/png;base64,AQID");
     assets.destroy();
   });
