@@ -1,4 +1,4 @@
-import { GameObject, ShapeKind } from "./GameObject";
+import { AnimationTrack, GameObject, ShapeKind } from "./GameObject";
 
 export interface SceneObjectData {
   id: string;
