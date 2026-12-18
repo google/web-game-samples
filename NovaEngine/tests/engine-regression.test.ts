@@ -304,6 +304,7 @@ describe("Standalone runtime export", () => {
     const scene = new Scene("Runtime");
     const player = scene.add(new GameObject("Player"));
     player.staticBody = false;
+    player.animationTracks.push({ property: "x", from: 0, to: 120, duration: 1, loop: true, pingPong: true, easing: "easeInOut" });
     const assets = new AssetManager();
     const image = assets.importFile(new File([new Uint8Array([1, 2, 3])], "sprite.png", { type: "image/png" }));
     player.assetId = image.id;
@@ -317,6 +318,9 @@ describe("Standalone runtime export", () => {
     expect(html).toContain("requestAnimationFrame");
     expect(html).toContain("nova-runtime-save");
     expect(html).toContain("ArrowRight");
+    expect(html).toContain("function animate(dt)");
+    expect(html).toContain("animationTracks");
+    expect(html).toContain("pingPong");
     expect(html).toContain("AQID");
     expect(html).toContain('"data:"+asset.mimeType+";base64,"');
     const scriptStart = html.indexOf("<script>\n") + "<script>\n".length;
