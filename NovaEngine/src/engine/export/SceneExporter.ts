@@ -1,6 +1,8 @@
 import { Scene } from "../core/Scene";
 import { AssetManager } from "../assets/AssetManager";
 
+const MAX_PLAYABLE_FILE_BYTES = 30 * 1024 * 1024;
+
 export class SceneExporter {
   static async serializeProject(scene: Scene, assets: AssetManager): Promise<{
     format: "nova-project";
@@ -132,7 +134,11 @@ render();
 </script>
 </body>
 </html>`;
-    this.download(new Blob([html], { type: "text/html" }), filename);
+    const output = new Blob([html], { type: "text/html" });
+    if (output.size >= MAX_PLAYABLE_FILE_BYTES) {
+      throw new Error("HTML preview exceeds YouTube Playables individual file size limits.");
+    }
+    this.download(output, filename);
   }
 
   private static download(blob: Blob, filename: string): void {
