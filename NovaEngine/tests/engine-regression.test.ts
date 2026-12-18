@@ -313,6 +313,8 @@ describe("Standalone runtime export", () => {
     expect(html).toContain("https://www.youtube.com/game_api/v1");
     expect(html).toContain("firstFrameReady");
     expect(html).toContain("gameReady");
+    expect(html.indexOf("loading.remove()")).toBeLessThan(html.indexOf("sdk.game.gameReady()"));
+    expect(html.indexOf("sdk.game.firstFrameReady()")).toBeLessThan(html.indexOf("sdk.game.gameReady()"));
     expect(html).toContain("onPause");
     expect(html).toContain("onResume");
     expect(html).toContain("requestAnimationFrame");
