@@ -8,6 +8,12 @@ export class SceneExporter {
     scene: unknown;
     assets: Awaited<ReturnType<AssetManager["serialize"]>>;
   }> {
+    const assetIds = new Set(assets.list().map(asset => asset.id));
+    for (const object of scene.objects) {
+      if (object.assetId && !assetIds.has(object.assetId)) {
+        throw new Error("Scene object references a missing project asset: " + object.name);
+      }
+    }
     return {
       format: "nova-project",
       version: 1,
