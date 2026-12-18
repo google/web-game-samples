@@ -15,7 +15,7 @@ export class NovaGame {
   private frame = 0;
   private last = 0;
   private accumulator = 0;
-  private firstFrameNotified = false;
+  private firstFrameNotified = false;\n  private animationTracksStarted = false;
   private readonly fixed = 1 / 60;
   onUpdate?: (dt: number) => void;
   onFirstFrame?: () => void;
@@ -49,7 +49,7 @@ export class NovaGame {
     this.input.pause();
   }
 
-  setScene(scene: Scene): void { this.activeScene = scene; }
+  setScene(scene: Scene): void { this.activeScene = scene; this.animations.clear(); this.animations.startScene(scene); this.animationTracksStarted = true; }
 
   private loop = (time: number): void => {
     if (!this.running) return;
