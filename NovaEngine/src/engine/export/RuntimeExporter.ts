@@ -88,7 +88,7 @@ function animate(dt){for(const state of tracks){if(state.done)continue;const t=s
  if(t.property==="x")state.target.x=value;else if(t.property==="y")state.target.y=value;else if(t.property==="rotation")state.target.rotation=value;
  else if(t.property==="scaleX")state.target.scaleX=value;else if(t.property==="scaleY")state.target.scaleY=value;else if(t.property==="opacity")state.target.opacity=clamp(value,0,1);
  if(p>=1){if(!t.loop)state.done=true;else{if(t.pingPong)state.forward=!state.forward;else state.forward=true;state.elapsed=delay;}}}
- for(let i=tracks.length-1;i>=0;i--)if(tracks[i].done)tracks.splice(i,1);}
+}
 function simulate(dt){if(player&&!player.staticBody){const h=clamp((keys.has("ArrowRight")||keys.has("KeyD")||touch.right?1:0)-(keys.has("ArrowLeft")||keys.has("KeyA")||touch.left?1:0)+mouseAxis,-1,1);player.vx=h*DATA.config.moveSpeed;
  if((keys.has("Space")||keys.has("ArrowUp")||keys.has("KeyW")||touch.jump||mouseJump)&&Math.abs(player.vy)<30)player.vy=-DATA.config.jumpSpeed;mouseJump=false;}
  for(const o of objects){if(o.staticBody||!o.visible)continue;const t=world(o);setWorldPosition(o,t.x+o.vx*dt+(o.accelerationX||0)*dt*dt/2,t.y+o.vy*dt+(DATA.config.gravityY+(o.accelerationY||0))*dt*dt/2);o.vx+=(o.accelerationX||0)*dt;o.vy+=(DATA.config.gravityY+(o.accelerationY||0))*dt;}
