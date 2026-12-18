@@ -76,12 +76,12 @@ export class AssetManager {
     return [...this.records.values()];
   }
 
-  async serialize(): Promise<SerializedAsset[]> {
+  async serialize(maxTotalBytes = 100 * 1024 * 1024): Promise<SerializedAsset[]> {
     const serialized: SerializedAsset[] = [];
     let totalBytes = 0;
     for (const record of this.records.values()) {
       totalBytes += record.size;
-      if (totalBytes > 100 * 1024 * 1024) throw new Error("Project assets exceed the 100 MiB export limit.");
+      if (totalBytes > maxTotalBytes) throw new Error("Project assets exceed the configured export/save size limit.");
       const bytes = new Uint8Array(await record.file.arrayBuffer());
       let binary = "";
       for (let offset = 0; offset < bytes.length; offset += 0x8000) {
