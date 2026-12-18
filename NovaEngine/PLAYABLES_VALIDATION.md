@@ -12,7 +12,6 @@ The editor loads the official SDK before the application entry point in `index.h
 - Audio is initialized from `isAudioEnabled()` and updated through `onAudioEnabledChange()`.
 - Browser local-storage fallback is used only when the SDK is not running in the Playables environment.
 - The standalone game exporter embeds image/audio assets and enforces the 30 MiB individual HTML file limit. CI enforces the 30 MiB per-file and 250 MiB total limits, checks the 8,000-file ceiling and allowed filename characters, and reports the 15 MiB initial-bundle recommendation.
-- CI runs `npm run check:bundle` to estimate initial JS/CSS, enforce the 30 MiB individual-file ceiling, and enforce the 250 MiB total bundle ceiling. The 15 MiB initial bundle target is reported as a recommendation.
 
 ## Required external verification
 
