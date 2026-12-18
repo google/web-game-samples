@@ -29,6 +29,7 @@ export class NovaGame {
   }
 
   private resize = (): void => {
+    if (this.firstFrameNotified && !this.running) return;
     const rect = this.canvas.getBoundingClientRect();
     this.renderer.resize(rect.width, rect.height);
   };
@@ -41,6 +42,7 @@ export class NovaGame {
     }
     this.input.resume();
     this.running = true;
+    this.resize();
     this.last = performance.now();
     this.accumulator = 0;
     this.frame = requestAnimationFrame(this.loop);
