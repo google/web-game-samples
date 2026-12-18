@@ -70,14 +70,20 @@ export class YouTubePlayablesAdapter implements PlayablesAdapter {
 
   async loadData(): Promise<string | null> {
     const sdk = this.sdk();
+    let data: string | null;
     if (sdk?.IN_PLAYABLES_ENV) {
-      return await sdk.game.loadData();
+      data = await sdk.game.loadData();
+    } else {
+      try {
+        data = window.localStorage.getItem(LOCAL_SAVE_KEY);
+      } catch {
+        return null;
+      }
     }
-    try {
-      return window.localStorage.getItem(LOCAL_SAVE_KEY);
-    } catch {
-      return null;
+    if (data && new TextEncoder().encode(data).byteLength > MAX_SAVE_LENGTH) {
+      throw new Error("Loaded save data exceeds the YouTube Playables 3 MiB limit.");
     }
+    return data;
   }
 
   onPause(callback: () => void): () => void {
