@@ -1,5 +1,12 @@
 export type AssetKind = "image" | "audio";
 
+export interface SerializedAsset {
+  id: string;
+  name: string;
+  mimeType: string;
+  dataBase64: string;
+}
+
 export interface AssetRecord {
   id: string;
   name: string;
@@ -42,7 +49,7 @@ export class AssetManager {
     return this.records.get(id);
   }
 
-  importFile(file: File): AssetRecord {
+  importFile(file: File, id = crypto.randomUUID()): AssetRecord {
     if (!file || file.size <= 0) throw new Error("The selected asset is empty.");
     if (file.size > MAX_ASSET_BYTES) throw new Error("Assets must be 50 MiB or smaller.");
 
@@ -52,7 +59,7 @@ export class AssetManager {
     else throw new Error("Unsupported asset type. Use PNG, JPEG, WebP, GIF, AVIF, MP3, MP4 audio, OGG, WAV, WebM, or AAC.");
 
     const record: AssetRecord = {
-      id: crypto.randomUUID(),
+      id,
       name: file.name,
       url: URL.createObjectURL(file),
       kind,
@@ -66,6 +73,49 @@ export class AssetManager {
 
   list(): AssetRecord[] {
     return [...this.records.values()];
+  }
+
+  async serialize(): Promise<SerializedAsset[]> {
+    const serialized: SerializedAsset[] = [];
+    for (const record of this.records.values()) {
+      const bytes = new Uint8Array(await record.file.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      }
+      serialized.push({
+        id: record.id,
+        name: record.name,
+        mimeType: record.mimeType,
+        dataBase64: btoa(binary),
+      });
+    }
+    return serialized;
+  }
+
+  restore(serialized: unknown): void {
+    if (!Array.isArray(serialized) || serialized.length > 1000) {
+      throw new Error("Invalid project asset manifest.");
+    }
+    const ids = new Set<string>();
+    for (const item of serialized) {
+      if (
+        !item || typeof item !== "object" ||
+        typeof item.id !== "string" || !item.id || ids.has(item.id) ||
+        typeof item.name !== "string" || typeof item.mimeType !== "string" ||
+        typeof item.dataBase64 !== "string" || item.dataBase64.length > 70 * 1024 * 1024
+      ) {
+        throw new Error("Project contains an invalid asset entry.");
+      }
+      let binary: string;
+      try { binary = atob(item.dataBase64); }
+      catch { throw new Error("Project asset data is not valid base64."); }
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+      const file = new File([bytes], item.name, { type: item.mimeType });
+      const record = this.importFile(file, item.id);
+      ids.add(record.id);
+    }
   }
 
   remove(id: string): void {
