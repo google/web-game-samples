@@ -164,7 +164,12 @@ export class Scene {
   }
 
   serialize(): string {
-    for (const object of this.objects) this.getWorldTransform(object.id);
+    for (const object of this.objects) {
+      this.getWorldTransform(object.id);
+      if (object.animationTracks.length > 100 || !object.animationTracks.every(validAnimationTrack)) {
+        throw new Error("Scene contains invalid animation tracks.");
+      }
+    }
     const data: SceneData = {
       version: 1,
       name: this.name,
