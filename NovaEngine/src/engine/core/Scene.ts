@@ -124,7 +124,8 @@ export class Scene {
     }
     object.position.set(localX / parent.scaleX, localY / parent.scaleY);
   }
-\n  serialize(): string {
+
+  serialize(): string {
     const data: SceneData = {
       version: 1,
       name: this.name,
