@@ -335,3 +335,25 @@ describe("Standalone runtime export", () => {
     expect(html).toContain("\\u003c/script\\u003e");
   });
 });
+
+describe("CanvasRenderer", () => {
+  it("does not draw descendants of an invisible parent", () => {
+    let fillCalls = 0;
+    const context = {
+      globalAlpha: 1, fillStyle: "", strokeStyle: "",
+      clearRect() {}, fillRect() { fillCalls++; }, save() {}, restore() {},
+      beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+      translate() {}, rotate() {}, scale() {}, drawImage() {},
+    } as unknown as CanvasRenderingContext2D;
+    const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
+    const scene = new Scene();
+    const parent = scene.add(new GameObject("Hidden"));
+    parent.visible = false;
+    const child = scene.add(new GameObject("Child"));
+    const visible = scene.add(new GameObject("Visible root"));
+    scene.setParent(child.id, parent.id, false);
+
+    new CanvasRenderer(canvas).render(scene, 200, 100);
+    expect(fillCalls).toBe(2); // Background plus the visible root only.
+  });
+});
