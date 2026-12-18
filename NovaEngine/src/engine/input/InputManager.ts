@@ -67,6 +67,7 @@ export class InputManager {
     this.enabled = false;
     this.clear();
     this.pressed.clear();
+    this.pointer.pressed = false;
   }
 
   resume(): void {
