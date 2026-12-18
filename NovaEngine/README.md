@@ -12,7 +12,7 @@ TypeScript-first 2D Canvas HTML5 engine and browser editor. This repository cont
 - Tween animation system and Web Audio manager.
 - Image/audio import with validation, asset removal, image assignment, audio preview, and portable project JSON manifests containing embedded binary asset data.
 - YouTube Playables adapter for readiness, pause/resume, audio settings, and cloud save.
-- Portable project JSON export/import and standalone HTML **visual preview** export with embedded image sprites.
+- Portable project JSON export/import with embedded image/audio files, and a standalone playable HTML runtime export with Canvas rendering, hierarchy transforms, fixed-step physics, keyboard/touch controls, audio assets, and Playables lifecycle integration.
 - Vitest regression tests for scene graphs, physics, animation, assets, project export, input lifecycle, and Playables SDK behavior.
 
 ## Run and validate
@@ -31,7 +31,7 @@ npm run check:bundle
 
 ## Editor
 
-Create rectangles and circles, edit transforms/physics/render settings, import image/audio files, assign images to objects, preview audio, save/load portable project JSON (scene plus embedded assets), load legacy scene JSON, and export a standalone HTML preview. Imported assets are limited to less than 30 MiB each and 100 MiB total per project.
+Create rectangles and circles, edit transforms/physics/render settings, import image/audio files, assign images to objects, preview audio, save/load portable project JSON (scene plus embedded assets), load legacy scene JSON, author property tweens, save/load portable project JSON, and export a standalone playable HTML file. Imported assets are limited to less than 30 MiB each and 100 MiB total per project.
 
 ## YouTube Playables
 
@@ -41,9 +41,9 @@ The SDK script is loaded before game code. The adapter uses the Playables SDK wh
 
 - Physics is intentionally 2D and basic: rectangle contacts use axis-aligned bounds and a uniform-grid broad-phase; rotated-rectangle/polygon SAT, joints, continuous collision detection, and friction are not implemented.
 - Parent transforms are inherited by rendering and exposed through world-transform helpers; the editor supports selecting a parent, but not drag-and-drop hierarchy management. Rotated rectangles still use conservative AABB collision bounds, and nested non-uniform scaling plus rotation cannot represent shear.
-- Animation currently provides tweens, not a full sprite-sheet/timeline editor.
-- Project manifests embed imported image/audio bytes in a portable JSON file, but assets are not stored in a persistent project database and are not packed or compressed. The HTML preview embeds image sprites only; it does not package audio assets.
-- The HTML exporter is a static scene visual preview with embedded image sprites. It does not bundle the engine runtime, physics, input, animation, or audio into a distributable game.
+- Animation provides per-object property tweens with easing and cancellation; a visual keyframe/sprite-sheet timeline editor is not implemented.
+- Project manifests embed imported image/audio bytes in portable JSON; assets are not stored in a persistent project database or compressed. The standalone exporter embeds assets as data URIs in one HTML file, so the 30 MiB per-file ceiling limits practical asset size.
+- The standalone exporter includes a generic first-dynamic-object controller and runtime physics; it does not serialize arbitrary user-authored TypeScript behavior scripts or custom game logic. Add a game-specific entry point for custom mechanics.
 - Playables SDK lifecycle and cloud-save calls require validation in the official runtime and test suite. No certification or acceptance is claimed.
 
 The regression suite covers selected invariants and collision cases, not every browser, device, input, or game scenario. Treat this as a sample/prototype until the remaining workflows and platform checks are completed.
