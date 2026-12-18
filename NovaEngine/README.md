@@ -25,6 +25,7 @@ npm run dev
 npm run typecheck
 npm test
 npm run build
+npm run check:bundle
 ```
 
 ## Editor
