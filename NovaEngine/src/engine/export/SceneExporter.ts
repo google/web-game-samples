@@ -54,7 +54,13 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 const children = new Map();
+const imageCache = new Map();
 for (const object of scene.objects) {
+  if (object.imageData) {
+    const image = new Image();
+    image.src = object.imageData;
+    imageCache.set(object.id, image);
+  }
   const parent = object.parentId && scene.objects.some(item => item.id === object.parentId) ? object.parentId : null;
   if (!children.has(parent)) children.set(parent, []);
   children.get(parent).push(object);
@@ -68,13 +74,18 @@ function drawObject(object, visited) {
   context.translate(object.x, object.y);
   context.rotate(object.rotation * Math.PI / 180);
   context.scale(object.scaleX, object.scaleY);
-  context.fillStyle = object.color;
-  if (object.shape === "circle") {
-    context.beginPath();
-    context.arc(0, 0, object.radius, 0, Math.PI * 2);
-    context.fill();
+  const sprite = imageCache.get(object.id);
+  if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+    context.drawImage(sprite, -object.width / 2, -object.height / 2, object.width, object.height);
   } else {
-    context.fillRect(-object.width / 2, -object.height / 2, object.width, object.height);
+    context.fillStyle = object.color;
+    if (object.shape === "circle") {
+      context.beginPath();
+      context.arc(0, 0, object.radius, 0, Math.PI * 2);
+      context.fill();
+    } else {
+      context.fillRect(-object.width / 2, -object.height / 2, object.width, object.height);
+    }
   }
   for (const child of children.get(object.id) || []) drawObject(child, visited);
   context.restore();
