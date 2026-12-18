@@ -227,6 +227,10 @@ describe("Project export", () => {
     expect(project.assets).toHaveLength(1);
     const restored = Scene.deserialize(JSON.stringify(project.scene));
     expect(restored.find(object.id)?.assetId).toBe(image.id);
+    const invalidScene = new Scene();
+    const invalidObject = invalidScene.add(new GameObject("Missing asset"));
+    invalidObject.assetId = "not-in-manifest";
+    await expect(SceneExporter.serializeProject(invalidScene, assets)).rejects.toThrow(/missing project asset/);
     assets.destroy();
   });
 });
