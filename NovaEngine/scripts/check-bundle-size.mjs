@@ -8,6 +8,7 @@ const MiB = 1024 * 1024;
 const maxFileBytes = 30 * MiB;
 const maxTotalBytes = 250 * MiB;
 const recommendedInitialBytes = 15 * MiB;
+const recommendedFileBytes = 512 * 1024;
 const maxFiles = 8000;
 
 function walk(directory) {
@@ -74,6 +75,8 @@ if (initialBytes >= maxFileBytes) throw new Error("Initial Playables bundle must
 console.log("Playables bundle size report");
 console.log("Initial JS/CSS estimate: " + format(initialBytes) + (initialBytes >= recommendedInitialBytes ? " (above 15 MiB recommendation)" : ""));
 console.log("Total dist/: " + format(totalBytes));
-console.log("Largest individual file: " + format(Math.max(...sizes.values())));
+const largestFile = Math.max(...sizes.values());
+console.log("Largest individual file: " + format(largestFile));
+if (largestFile >= recommendedFileBytes) console.warn("Recommendation: keep individual files below 512 KiB.");
 console.log("Files checked: " + sizes.size);
-console.log("Mandatory limits: initial bundle < 30 MiB; each file < 30 MiB; total < 250 MiB; files <= 8,000.");
+console.log("Mandatory limits: initial bundle < 30 MiB; each file < 30 MiB; total < 250 MiB; files <= 8,000. Recommendations: initial bundle < 15 MiB; individual files < 512 KiB.");
