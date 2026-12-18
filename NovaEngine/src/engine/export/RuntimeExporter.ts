@@ -54,7 +54,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
 const DATA=\${payload}, canvas=document.getElementById("game"), ctx=canvas.getContext("2d",{alpha:false});
 const loading=document.getElementById("loading"), objects=DATA.scene.objects.map(o=>({...o,vx:o.velocityX||0,vy:o.velocityY||0}));
 const byId=new Map(objects.map(o=>[o.id,o])), images=new Map(), audios=new Map(), keys=new Set();
-const touch={left:false,right:false,jump:false}, sdk=window.ytgame, playable=!!(sdk&&sdk.IN_PLAYABLES_ENV);
+const touch={left:false,right:false,jump:false}, sdk=window.ytgame, playable=!!(sdk&&sdk.IN_PLAYABLES_ENV);\nlet audioEnabled=sdk?sdk.system.isAudioEnabled():true;
 const player=byId.get(DATA.config.playerId)||null, fixed=1/60;
 let paused=false,ready=false,frame=0,last=0,accumulator=0;
 for(const asset of DATA.assets){const url="data:"+asset.mimeType+";base64,"+asset.dataBase64;
@@ -99,11 +99,11 @@ function pause(){if(paused)return;paused=true;cancelAnimationFrame(frame);keys.c
 function start(){if(!paused&&frame)return;paused=false;last=performance.now();accumulator=0;frame=requestAnimationFrame(loop);}
 function loop(now){if(paused)return;const dt=Math.min((now-last)/1000,.1);last=now;accumulator+=dt;while(accumulator>=fixed){simulate(fixed);accumulator-=fixed;}render();
  if(!ready){ready=true;if(sdk){sdk.game.firstFrameReady();sdk.game.gameReady();}loading.remove();}frame=requestAnimationFrame(loop);}
-function setAudio(enabled){if(!enabled)stopAudio();}
+function setAudio(enabled){audioEnabled=enabled;if(!enabled)stopAudio();}
 window.addEventListener("keydown",e=>{if(!paused)keys.add(e.code);});window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
 for(const [id,key] of [["left","left"],["right","right"],["jump","jump"]]){const button=document.getElementById(id);button.addEventListener("pointerdown",e=>{e.preventDefault();touch[key]=true;button.setPointerCapture(e.pointerId);});
  button.addEventListener("pointerup",()=>touch[key]=false);button.addEventListener("pointercancel",()=>touch[key]=false);button.addEventListener("lostpointercapture",()=>touch[key]=false);}
-canvas.addEventListener("pointerdown",()=>canvas.focus());window.addEventListener("resize",resize);resize();
+canvas.addEventListener("pointerdown",async()=>{canvas.focus();if(audioEnabled){const audio=audios.values().next().value;if(audio){try{audio.currentTime=0;await audio.play();}catch(e){console.warn("Audio playback unavailable",e);}}}});window.addEventListener("resize",resize);resize();
 async function initialize(){let data=null;if(playable){try{data=await sdk.game.loadData();}catch(e){console.warn("Cloud load failed; starting new game",e);}}
  else{try{data=localStorage.getItem("nova-runtime-save");}catch(e){console.warn("Local save unavailable",e);}}restore(data);
  if(sdk){sdk.system.onPause(pause);sdk.system.onResume(()=>{if(paused){setAudio(sdk.system.isAudioEnabled());start();}});sdk.system.onAudioEnabledChange(setAudio);setAudio(sdk.system.isAudioEnabled());}
