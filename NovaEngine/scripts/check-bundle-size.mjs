@@ -68,7 +68,7 @@ while (queue.length) {
     if (sizes.has(dependency) && !initial.has(dependency)) queue.push(dependency);
   }
 }
-const initialBytes = [...initial].reduce((sum, file) => sum + (sizes.get(file) ?? 0), 0);
+const initialBytes = statSync(htmlPath).size + [...initial].reduce((sum, file) => sum + (sizes.get(file) ?? 0), 0);
 if (initialBytes >= maxFileBytes) throw new Error("Initial Playables bundle must be under 30 MiB: " + format(initialBytes));
 
 console.log("Playables bundle size report");
