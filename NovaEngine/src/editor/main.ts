@@ -305,6 +305,7 @@ loadInput?.addEventListener("change", async event => {
 game.onFirstFrame = () => { playables.firstFrameReady(); playables.gameReady(); };
 playables.onPause(() => {
   sdkPaused = true;
+  app.inert = true;
   game.stop();
   game.audio.stopAll();
   void game.audio.suspend();
@@ -312,6 +313,7 @@ playables.onPause(() => {
 });
 playables.onResume(() => {
   sdkPaused = false;
+  app.inert = false;
   if (playables.isAudioEnabled()) void game.audio.resume();
   if (editorInitialized) game.start();
 });
