@@ -318,7 +318,7 @@ playables.onResume(() => {
 playables.onAudioEnabledChange(enabled => {
   game.audio.setMuted(!enabled);
   if (!enabled) { game.audio.stopAll(); void game.audio.suspend(); }
-  else if (!game.input.isEnabled) void game.audio.resume();
+  else if (game.input.isEnabled) void game.audio.resume();
 });
 
 async function initializeEditor(): Promise<void> {
