@@ -29,7 +29,7 @@ npm run build
 
 ## Editor
 
-Create rectangles and circles, edit transforms/physics/render settings, import image/audio files, assign images to objects, save scenes locally or as JSON, load scene JSON, and export a standalone HTML preview.
+Create rectangles and circles, edit transforms/physics/render settings, import image/audio files, assign images to objects, preview audio, save/load portable project JSON (scene plus embedded assets), load legacy scene JSON, and export a standalone HTML preview. Imported assets are limited to 50 MiB each and 100 MiB total per project.
 
 ## YouTube Playables
 
