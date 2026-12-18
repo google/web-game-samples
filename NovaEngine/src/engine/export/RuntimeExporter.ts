@@ -58,7 +58,7 @@ for(const object of objects){const parent=object.parentId&&byId.has(object.paren
 for(const bucket of children.values())bucket.sort((a,b)=>a.layer-b.layer);
 const touch={left:false,right:false,jump:false}, sdk=window.ytgame, playable=!!(sdk&&sdk.IN_PLAYABLES_ENV);\nlet audioEnabled=sdk?sdk.system.isAudioEnabled():true;
 const player=byId.get(DATA.config.playerId)||null, fixed=1/60;\nconst tracks=objects.flatMap(target=>(target.animationTracks||[]).map((track,trackIndex)=>({target,track,trackIndex,elapsed:0,forward:true})));
-let paused=false,sdkPaused=false,ready=false,frame=0,last=0,accumulator=0,autosaveElapsed=0,cloudLoadCompleted=!playable,mouseAxis=0,mouseJump=false;
+let paused=false,sdkPaused=false,initialized=false,ready=false,frame=0,last=0,accumulator=0,autosaveElapsed=0,cloudLoadCompleted=!playable,mouseAxis=0,mouseJump=false;
 for(const asset of DATA.assets){const url="data:"+asset.mimeType+";base64,"+asset.dataBase64;
  if(asset.mimeType.startsWith("image/")){const img=new Image();img.src=url;images.set(asset.id,img);}
  else if(asset.mimeType.startsWith("audio/")){const audio=new Audio(url);audio.preload="auto";audios.set(asset.id,audio);}}
@@ -126,7 +126,7 @@ async function initialize(){let data=null;if(playable){try{data=await sdk.game.l
  await Promise.all([...images.values()].map(image=>image.decode().catch(error=>console.warn("Image asset could not be decoded",error))));
  if(sdk){sdk.system.onAudioEnabledChange(setAudio);setAudio(sdk.system.isAudioEnabled());}
  paused=true;start();}
-if(sdk){sdk.system.onPause(()=>{sdkPaused=true;pause();});sdk.system.onResume(()=>{sdkPaused=false;setAudio(sdk.system.isAudioEnabled());if(paused)start();});}\ninitialize().catch(e=>{console.error(e);loading.textContent="Unable to start game. Please reload.";});
+if(sdk){sdk.system.onPause(()=>{sdkPaused=true;pause();});sdk.system.onResume(()=>{sdkPaused=false;setAudio(sdk.system.isAudioEnabled());if(paused&&initialized)start();});}\ninitialize().catch(e=>{console.error(e);loading.textContent="Unable to start game. Please reload.";});
 })();
 </script></body></html>`;
   }
