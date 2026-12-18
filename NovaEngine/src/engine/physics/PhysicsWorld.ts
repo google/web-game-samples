@@ -109,7 +109,11 @@ export class PhysicsWorld {
     while (current) {
       if (!current.visible || visited.has(current.id)) return false;
       visited.add(current.id);
-      current = current.parentId ? scene.find(current.parentId) : undefined;
+      if (current.parentId) {
+        const parent = scene.find(current.parentId);
+        if (!parent) return false;
+        current = parent;
+      } else current = undefined;
     }
     return true;
   }
