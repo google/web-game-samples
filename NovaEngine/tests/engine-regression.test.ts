@@ -272,7 +272,9 @@ describe("Standalone runtime export", () => {
     expect(html).toContain("ArrowRight");
     expect(html).toContain("AQID");
     expect(html).toContain('"data:"+asset.mimeType+";base64,"');
-    const runtimeScript = html.match(/<script>\\s*([\\s\\S]*?)<\\/script>/)?.[1];
+    const scriptStart = html.indexOf("<script>\\n") + "<script>\\n".length;
+    const scriptEnd = html.indexOf("</script>", scriptStart);
+    const runtimeScript = html.slice(scriptStart, scriptEnd);
     expect(runtimeScript).toBeTruthy();
     expect(() => new Function(runtimeScript!)).not.toThrow();
     assets.destroy();
