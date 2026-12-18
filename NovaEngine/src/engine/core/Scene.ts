@@ -25,6 +25,7 @@ export interface SceneObjectData {
   velocityY?: number;
   accelerationX?: number;
   accelerationY?: number;
+  animationTracks?: AnimationTrack[];
 }
 
 export interface SceneData {
@@ -35,6 +36,17 @@ export interface SceneData {
 
 const finite = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
+
+const validAnimationTrack = (value: unknown): value is AnimationTrack => {
+  if (!value || typeof value !== "object") return false;
+  const track = value as Partial<AnimationTrack>;
+  return ["x", "y", "rotation", "scaleX", "scaleY", "opacity"].includes(track.property ?? "") &&
+    finite(track.from) && finite(track.to) && finite(track.duration) && track.duration > 0 &&
+    (track.delay === undefined || (finite(track.delay) && track.delay >= 0)) &&
+    (track.loop === undefined || typeof track.loop === "boolean") &&
+    (track.pingPong === undefined || typeof track.pingPong === "boolean") &&
+    (track.easing === undefined || track.easing === "linear" || track.easing === "easeInOut");
+};
 
 export class Scene {
   readonly objects: GameObject[] = [];
@@ -181,6 +193,7 @@ export class Scene {
         velocityY: object.velocity.y,
         accelerationX: object.acceleration.x,
         accelerationY: object.acceleration.y,
+        animationTracks: object.animationTracks.map(track => ({ ...track })),
       })),
     };
     return JSON.stringify(data, null, 2);
@@ -218,6 +231,8 @@ export class Scene {
         (item.assetId !== undefined && item.assetId !== null && typeof item.assetId !== "string") ||
         [item.velocityX, item.velocityY, item.accelerationX, item.accelerationY]
           .some(value => value !== undefined && !finite(value)) ||
+        (item.animationTracks !== undefined &&
+          (!Array.isArray(item.animationTracks) || item.animationTracks.length > 100 || !item.animationTracks.every(validAnimationTrack))) ||
         !finite(item.mass) || item.mass <= 0 || !finite(item.width) || item.width <= 0 ||
         !finite(item.height) || item.height <= 0 || !finite(item.radius) || item.radius <= 0 ||
         !finite(item.restitution) || item.restitution < 0 || item.restitution > 1
@@ -247,6 +262,7 @@ export class Scene {
       object.assetId = valid.assetId ?? null;
       object.velocity.set(valid.velocityX ?? 0, valid.velocityY ?? 0);
       object.acceleration.set(valid.accelerationX ?? 0, valid.accelerationY ?? 0);
+      object.animationTracks = (valid.animationTracks ?? []).map(track => ({ ...track }));
       scene.add(object);
     }
 
