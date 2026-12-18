@@ -140,13 +140,15 @@ export class Scene {
         (item.opacity !== undefined && !finite(item.opacity)) ||
         [item.velocityX, item.velocityY, item.accelerationX, item.accelerationY]
           .some(value => value !== undefined && !finite(value)) ||
-        item.mass <= 0 || item.width <= 0 || item.height <= 0 || item.radius <= 0 ||
-        item.restitution < 0 || item.restitution > 1
+        !finite(item.mass) || item.mass <= 0 || !finite(item.width) || item.width <= 0 ||
+        !finite(item.height) || item.height <= 0 || !finite(item.radius) || item.radius <= 0 ||
+        !finite(item.restitution) || item.restitution < 0 || item.restitution > 1
       ) {
         throw new Error("Scene contains an invalid object or non-finite transform.");
       }
 
-      const valid = item as SceneObjectData;\n      ids.add(valid.id);
+      const valid = item as SceneObjectData;
+      ids.add(valid.id);
       const object = new GameObject(valid.name);
       Object.defineProperty(object, "id", { value: valid.id, enumerable: true });
       object.position.set(valid.x, valid.y);
