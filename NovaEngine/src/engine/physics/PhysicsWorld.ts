@@ -24,8 +24,8 @@ export class PhysicsWorld {
       const world = scene.getWorldTransform(object.id);
       scene.setWorldPosition(
         object.id,
-        world.x + object.velocity.x * dt + object.acceleration.x * dt * dt,
-        world.y + object.velocity.y * dt + (this.gravityY + object.acceleration.y) * dt * dt,
+        world.x + object.velocity.x * dt + 0.5 * object.acceleration.x * dt * dt,
+        world.y + object.velocity.y * dt + 0.5 * (this.gravityY + object.acceleration.y) * dt * dt,
       );
       object.velocity.x += object.acceleration.x * dt;
       object.velocity.y += (this.gravityY + object.acceleration.y) * dt;
@@ -50,7 +50,7 @@ export class PhysicsWorld {
     return collisions;
   }
 
-  private pairKey(a: GameObject, b: GameObject): string {
+  private isAncestor(scene: Scene, possibleParent: GameObject, child: GameObject): boolean {\n    let parentId = child.parentId;\n    const visited = new Set<string>();\n    while (parentId) {\n      if (parentId === possibleParent.id) return true;\n      if (visited.has(parentId)) return false;\n      visited.add(parentId);\n      parentId = scene.find(parentId)?.parentId ?? null;\n    }\n    return false;\n  }\n\n  private pairKey(a: GameObject, b: GameObject): string {
     return [a.id, b.id].sort().join(":");
   }
 
@@ -177,7 +177,7 @@ export class PhysicsWorld {
     for (let i = 0; i < scene.objects.length; i++) {
       for (let j = i + 1; j < scene.objects.length; j++) {
         const a = scene.objects[i], b = scene.objects[j];
-        if (a.visible && b.visible && this.intersect(scene, a, b)) hits.push([a.id, b.id]);
+        if (a.visible && b.visible && !this.isAncestor(scene, a, b) && !this.isAncestor(scene, b, a) && this.intersect(scene, a, b)) hits.push([a.id, b.id]);
       }
     }
     return hits;
