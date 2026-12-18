@@ -115,7 +115,7 @@ function stopAudio(){for(const a of audios.values()){a.pause();a.currentTime=0;}
 function pause(){if(paused)return;paused=true;cancelAnimationFrame(frame);frame=0;keys.clear();touch.left=touch.right=touch.jump=false;mouseAxis=0;mouseJump=false;stopAudio();void save().catch(e=>console.warn("Pause save failed",e));}
 function start(){if(sdkPaused||(!paused&&frame))return;paused=false;last=performance.now();accumulator=0;frame=requestAnimationFrame(loop);}
 function loop(now){if(paused)return;const dt=Math.min((now-last)/1000,.1);last=now;accumulator+=dt;while(accumulator>=fixed){simulate(fixed);animate(fixed);accumulator-=fixed;}render();
- if(!ready){ready=true;if(sdk){sdk.game.firstFrameReady();sdk.game.gameReady();}loading.remove();}frame=requestAnimationFrame(loop);}
+ if(!ready){ready=true;loading.remove();if(sdk){sdk.game.firstFrameReady();sdk.game.gameReady();}}frame=requestAnimationFrame(loop);}
 function setAudio(enabled){audioEnabled=enabled;if(!enabled)stopAudio();}
 window.addEventListener("keydown",e=>{if(!paused)keys.add(e.code);});window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
 for(const [id,key] of [["left","left"],["right","right"],["jump","jump"]]){const button=document.getElementById(id);button.addEventListener("pointerdown",e=>{e.preventDefault();if(paused)return;touch[key]=true;button.setPointerCapture(e.pointerId);});
