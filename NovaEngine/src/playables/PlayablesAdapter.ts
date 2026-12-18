@@ -1,4 +1,104 @@
-export interface PlayablesAdapter{initialize():Promise<void>;firstFrameReady():void;gameReady():void;saveData(data:string):Promise<void>;loadData():Promise<string|null>;onPause(callback:()=>void):()=>void;onResume(callback:()=>void):()=>void;isAudioEnabled():boolean;onAudioEnabledChange(callback:(enabled:boolean)=>void):()=>void;}
-declare global{interface Window{ytgame?:{IN_PLAYABLES_ENV?:boolean;game:{firstFrameReady():void;gameReady():void;loadData():Promise<string|null>;saveData(data:string):Promise<void>};system:{isAudioEnabled():boolean;onAudioEnabledChange(cb:(enabled:boolean)=>void):()=>void;onPause(cb:()=>void):()=>void;onResume(cb:()=>void):()=>void};}}}
-export class YouTubePlayablesAdapter implements PlayablesAdapter{private sdk=()=>window.ytgame;async initialize():Promise<void>{if(!this.sdk())console.warn("[Nova] YouTube SDK unavailable; running in browser preview.");}firstFrameReady():void{this.sdk()?.game.firstFrameReady();}gameReady():void{this.sdk()?.game.gameReady();}async saveData(data:string):Promise<void>{await this.sdk()?.game.saveData(data);}async loadData():Promise<string|null>{return await this.sdk()?.game.loadData()??null;}onPause(cb:()=>void):()=>void{return this.sdk()?.system.onPause(cb)??(()=>{});}onResume(cb:()=>void):()=>void{return this.sdk()?.system.onResume(cb)??(()=>{});}isAudioEnabled():boolean{return this.sdk()?.system.isAudioEnabled()??true;}onAudioEnabledChange(cb:(enabled:boolean)=>void):()=>void{return this.sdk()?.system.onAudioEnabledChange(cb)??(()=>{});}get inPlayablesEnvironment():boolean{return this.sdk()?.IN_PLAYABLES_ENV===true;}}
-export class WebPreviewAdapter extends YouTubePlayablesAdapter{}
+export interface PlayablesAdapter {
+  initialize(): Promise<void>;
+  firstFrameReady(): void;
+  gameReady(): void;
+  saveData(data: string): Promise<void>;
+  loadData(): Promise<string | null>;
+  onPause(callback: () => void): () => void;
+  onResume(callback: () => void): () => void;
+  isAudioEnabled(): boolean;
+  onAudioEnabledChange(callback: (enabled: boolean) => void): () => void;
+}
+
+interface YouTubeGameApi {
+  IN_PLAYABLES_ENV?: boolean;
+  game: {
+    firstFrameReady(): void;
+    gameReady(): void;
+    loadData(): Promise<string>;
+    saveData(data: string): Promise<void>;
+  };
+  system: {
+    isAudioEnabled(): boolean;
+    onAudioEnabledChange(callback: (enabled: boolean) => void): () => void;
+    onPause(callback: () => void): () => void;
+    onResume(callback: () => void): () => void;
+  };
+}
+
+declare global {
+  interface Window {
+    ytgame?: YouTubeGameApi;
+  }
+}
+
+const LOCAL_SAVE_KEY = "nova-playables-save";
+const MAX_SAVE_LENGTH = 3 * 1024 * 1024;
+
+export class YouTubePlayablesAdapter implements PlayablesAdapter {
+  private sdk = (): YouTubeGameApi | undefined => window.ytgame;
+
+  async initialize(): Promise<void> {
+    if (!this.sdk()) {
+      console.info("[Nova] YouTube Playables SDK unavailable; using browser preview.");
+    }
+  }
+
+  firstFrameReady(): void {
+    this.sdk()?.game.firstFrameReady();
+  }
+
+  gameReady(): void {
+    this.sdk()?.game.gameReady();
+  }
+
+  async saveData(data: string): Promise<void> {
+    if (data.length > MAX_SAVE_LENGTH) {
+      throw new Error("Save data exceeds the YouTube Playables 3 MiB limit.");
+    }
+    const sdk = this.sdk();
+    if (sdk?.IN_PLAYABLES_ENV) {
+      await sdk.game.saveData(data);
+      return;
+    }
+    try {
+      window.localStorage.setItem(LOCAL_SAVE_KEY, data);
+    } catch (error) {
+      throw new Error("Unable to save game data in this browser.", { cause: error });
+    }
+  }
+
+  async loadData(): Promise<string | null> {
+    const sdk = this.sdk();
+    if (sdk?.IN_PLAYABLES_ENV) {
+      return await sdk.game.loadData();
+    }
+    try {
+      return window.localStorage.getItem(LOCAL_SAVE_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  onPause(callback: () => void): () => void {
+    return this.sdk()?.system.onPause(callback) ?? (() => undefined);
+  }
+
+  onResume(callback: () => void): () => void {
+    return this.sdk()?.system.onResume(callback) ?? (() => undefined);
+  }
+
+  isAudioEnabled(): boolean {
+    return this.sdk()?.system.isAudioEnabled() ?? true;
+  }
+
+  onAudioEnabledChange(callback: (enabled: boolean) => void): () => void {
+    return this.sdk()?.system.onAudioEnabledChange(callback) ?? (() => undefined);
+  }
+
+  get inPlayablesEnvironment(): boolean {
+    return this.sdk()?.IN_PLAYABLES_ENV === true;
+  }
+}
+
+export class WebPreviewAdapter extends YouTubePlayablesAdapter {}
