@@ -33,9 +33,11 @@ describe("YouTubePlayablesAdapter", () => {
     expect(adapter.isAudioEnabled()).toBe(true);
   });
 
-  it("rejects save payloads larger than three MiB when UTF-8 encoded", async () => {
+  it("rejects save payloads larger than three MiB and malformed UTF-16", async () => {
     const adapter = new YouTubePlayablesAdapter();
     await expect(adapter.saveData("é".repeat(1_600_000))).rejects.toThrow(/3 MiB/);
+    await expect(adapter.saveData("\\ud800")).rejects.toThrow(/well-formed UTF-16/);
+    await expect(adapter.saveData("x".repeat(33_000), { finalFlush: true })).rejects.toThrow(/64 KiB/);
   });
 
   it("delegates lifecycle and save calls to the Playables SDK", async () => {
@@ -64,6 +66,7 @@ describe("YouTubePlayablesAdapter", () => {
 
     const adapter = new YouTubePlayablesAdapter();
     await adapter.initialize();
+    await expect(adapter.saveData("too early")).rejects.toThrow(/loadData/);
     adapter.firstFrameReady();
     adapter.gameReady();
     await adapter.saveData("cloud-save");
