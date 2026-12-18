@@ -20,6 +20,7 @@ export interface SceneObjectData {
   mass: number;
   restitution: number;
   opacity?: number;
+  assetId?: string | null;
   velocityX?: number;
   velocityY?: number;
   accelerationX?: number;
@@ -168,6 +169,7 @@ export class Scene {
         mass: object.mass,
         restitution: object.restitution,
         opacity: object.opacity,
+        assetId: object.assetId,
         velocityX: object.velocity.x,
         velocityY: object.velocity.y,
         accelerationX: object.acceleration.x,
@@ -205,7 +207,8 @@ export class Scene {
         !(item.parentId === null || typeof item.parentId === "string") ||
         typeof item.staticBody !== "boolean" ||
         !requiredNumbers.every(finite) ||
-        (item.opacity !== undefined && (!finite(item.opacity) || item.opacity < 0 || item.opacity > 1)) ||\n        (item.assetId !== undefined && item.assetId !== null && typeof item.assetId !== "string") ||
+        (item.opacity !== undefined && (!finite(item.opacity) || item.opacity < 0 || item.opacity > 1)) ||
+        (item.assetId !== undefined && item.assetId !== null && typeof item.assetId !== "string") ||
         [item.velocityX, item.velocityY, item.accelerationX, item.accelerationY]
           .some(value => value !== undefined && !finite(value)) ||
         !finite(item.mass) || item.mass <= 0 || !finite(item.width) || item.width <= 0 ||
@@ -234,6 +237,7 @@ export class Scene {
       object.mass = valid.mass;
       object.restitution = valid.restitution;
       object.opacity = valid.opacity ?? 1;
+      object.assetId = valid.assetId ?? null;
       object.velocity.set(valid.velocityX ?? 0, valid.velocityY ?? 0);
       object.acceleration.set(valid.accelerationX ?? 0, valid.accelerationY ?? 0);
       scene.add(object);
