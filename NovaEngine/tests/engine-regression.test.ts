@@ -24,6 +24,20 @@ describe("Scene graph", () => {
     expect(restored.find(child.id)?.parentId).toBe(parent.id);
   });
 
+  it("round-trips validated animation tracks", () => {
+    const scene = new Scene("Animated");
+    const object = scene.add(new GameObject("Mover"));
+    object.animationTracks.push({
+      property: "x", from: 0, to: 100, duration: 2, delay: .5,
+      loop: true, pingPong: true, easing: "easeInOut",
+    });
+    const restored = Scene.deserialize(scene.serialize());
+    expect(restored.find(object.id)?.animationTracks[0]).toEqual(object.animationTracks[0]);
+    const invalid = JSON.parse(scene.serialize());
+    invalid.objects[0].animationTracks[0].duration = 0;
+    expect(() => Scene.deserialize(JSON.stringify(invalid))).toThrow(/invalid object/);
+  });
+
   it("rejects malformed scene data and missing parent references", () => {
     const invalid = JSON.stringify({
       version: 1,
@@ -194,6 +208,22 @@ describe("AnimationSystem", () => {
     animations.update(0.5);
     expect(object.position.x).toBeCloseTo(100);
     expect(completed).toBe(1);
+  });
+
+  it("plays serialized loop and ping-pong tracks", () => {
+    const scene = new Scene();
+    const object = scene.add(new GameObject("Track"));
+    object.animationTracks.push({
+      property: "x", from: 0, to: 10, duration: .5, loop: true, pingPong: true,
+    });
+    const animations = new AnimationSystem();
+    animations.startScene(scene);
+    animations.update(.5);
+    expect(object.position.x).toBeCloseTo(10);
+    animations.update(.25);
+    expect(object.position.x).toBeCloseTo(5);
+    animations.update(.25);
+    expect(object.position.x).toBeCloseTo(0);
   });
 
   it("replaces conflicting tweens and rejects invalid durations", () => {
