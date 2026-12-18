@@ -5,6 +5,7 @@ import { PhysicsWorld } from "../src/engine/physics/PhysicsWorld";
 import { AnimationSystem } from "../src/engine/animation/AnimationSystem";
 import { AssetManager } from "../src/engine/assets/AssetManager";
 import { SceneExporter } from "../src/engine/export/SceneExporter";
+import { RuntimeExporter } from "../src/engine/export/RuntimeExporter";
 
 describe("Scene graph", () => {
   it("round-trips object transforms and parent relationships", () => {
@@ -248,5 +249,37 @@ describe("Project export", () => {
     invalidObject.assetId = "not-in-manifest";
     await expect(SceneExporter.serializeProject(invalidScene, assets)).rejects.toThrow(/missing project asset/);
     assets.destroy();
+  });
+});
+
+describe("Standalone runtime export", () => {
+  it("embeds scene and assets and includes playable runtime systems", async () => {
+    const scene = new Scene("Runtime");
+    const player = scene.add(new GameObject("Player"));
+    player.staticBody = false;
+    const assets = new AssetManager();
+    const image = assets.importFile(new File([new Uint8Array([1, 2, 3])], "sprite.png", { type: "image/png" }));
+    player.assetId = image.id;
+
+    const html = await RuntimeExporter.createHtml(scene, assets, { playerId: player.id });
+    expect(html).toContain("https://www.youtube.com/game_api/v1");
+    expect(html).toContain("firstFrameReady");
+    expect(html).toContain("gameReady");
+    expect(html).toContain("onPause");
+    expect(html).toContain("onResume");
+    expect(html).toContain("requestAnimationFrame");
+    expect(html).toContain("nova-runtime-save");
+    expect(html).toContain("ArrowRight");
+    expect(html).toContain(image.dataBase64 ?? "AQID");
+    expect(html).toContain("data:image/png;base64,AQID");
+    assets.destroy();
+  });
+
+  it("escapes script-closing payload text in exported HTML", async () => {
+    const scene = new Scene();
+    scene.add(new GameObject("</script><script>alert(1)</script>"));
+    const html = await RuntimeExporter.createHtml(scene, new AssetManager());
+    expect(html).not.toContain("</script><script>alert(1)</script>");
+    expect(html).toContain("\\u003c/script\\u003e");
   });
 });
